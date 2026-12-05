@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GamerZone - Moderación de comentarios</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+
+    <header th:replace="~{fragments/comunes :: navbar}"></header>
+
+    <main class="seccion">
+        <div class="contenedor">
+
+            <div class="admin-encabezado">
+                <span class="card-etiqueta">Zona restringida</span>
+                <h1>Moderación de comentarios</h1>
+                <p class="texto-suave">
+                    Revisa los comentarios retenidos por el filtro automático o denunciados por la comunidad.
+                    Solo los comentarios <strong>publicados</strong> se muestran en los eventos.
+                </p>
+                <a class="btn btn-secundario" th:href="@{/admin}">← Volver al panel</a>
+            </div>
+
+            <div class="alerta alerta-exito" role="status" th:if="${mensaje}" th:text="${mensaje}">Listo</div>
+            <div class="alerta alerta-error" role="alert" th:if="${error}" th:text="${error}">Error</div>
+
+            <!-- Pestañas por estado -->
+            <nav class="pestanas" aria-label="Filtrar comentarios">
+                <a th:href="@{/admin/comentarios(estado='PENDIENTE')}" th:classappend="${filtro == 'PENDIENTE'} ? 'activa'"
+                   th:text="|En revisión (${resumen['PENDIENTE']})|">En revisión</a>
+                <a th:href="@{/admin/comentarios(estado='DENUNCIADOS')}" th:classappend="${filtro == 'DENUNCIADOS'} ? 'activa'"
+                   th:text="|Denunciados (${resumen['DENUNCIADOS']})|">Denunciados</a>
+                <a th:href="@{/admin/comentarios(estado='PUBLICADO')}" th:classappend="${filtro == 'PUBLICADO'} ? 'activa'"
+                   th:text="|Publicados (${resumen['PUBLICADO']})|">Publicados</a>
+                <a th:href="@{/admin/comentarios(estado='RECHAZADO')}" th:classappend="${filtro == 'RECHAZADO'} ? 'activa'"
+                   th:text="|Rechazados (${resumen['RECHAZADO']})|">Rechazados</a>
+                <a th:href="@{/admin/comentarios(estado='TODOS')}" th:classappend="${filtro == 'TODOS'} ? 'activa'">Todos</a>
+            </nav>
+
+            <p class="texto-suave" th:if="${#lists.isEmpty(comentarios)}">No hay comentarios en esta sección.</p>
+
+            <ul class="moderacion-lista" th:unless="${#lists.isEmpty(comentarios)}">
+                <li class="panel moderacion-item" th:each="c : ${comentarios}">
+                    <div class="comentario-cabecera">
+                        <strong th:text="${c.autor}">Autor</strong>
+                        <span class="texto-suave" th:text="${c.usuario}">correo</span>
+                        <span class="estrellas" th:attr="aria-label=|${c.valoracion} de 5 estrellas|"
+                              th:text="${#strings.repeat('★', c.valoracion)} + ${#strings.repeat('☆', 5 - c.valoracion)}">★★★★☆</span>
+                        <span class="badge" th:classappend="${c.estado == 'PENDIENTE'} ? 'badge-revision' : (${c.estado == 'RECHAZADO'} ? 'badge-rechazado' : '')"
+                              th:text="${c.estado == 'PENDIENTE'} ? 'En revisión' : (${c.estado == 'RECHAZADO'} ? 'Rechazado' : 'Publicado')">Estado</span>
+                        <span class="comentario-fecha" th:text="${#temporals.format(c.fecha, 'dd/MM/yyyy HH:mm')}">01/01/2026</span>
+                    </div>
+                    <p class="texto-suave">
+                        Evento: <a th:href="@{/eventos/{id}(id=${c.eventoId})}" th:text="${c.evento}">Evento</a>
+                    </p>
+                    <!-- th:text escapa el contenido: el comentario se muestra como texto (sin XSS) -->
+                    <p class="moderacion-texto" th:text="${c.texto}">Texto</p>
+                    <p class="campo-ayuda" th:if="${c.motivo != null}" th:text="|Motivo: ${c.motivo}|">Motivo</p>
+                    <p class="campo-ayuda" th:if="${c.denuncias > 0}">
+                        <strong th:text="|${c.denuncias} denuncia(s):|">2 denuncias:</strong>
+                        <span th:each="m : ${c.motivosDenuncia}" class="chip-lectura"
+                              th:text="|${m.key} × ${m.value}|">OFENSIVO × 2</span>
+                    </p>
+
+                    <div class="moderacion-acciones">
+                        <form method="post" th:action="@{/admin/comentarios/{id}/aprobar(id=${c.id})}"
+                              th:if="${c.estado != 'PUBLICADO' or c.denuncias > 0}">
+                            <input type="hidden" name="estado" th:value="${filtro}">
+                            <button type="submit" class="btn btn-primario">Aprobar y publicar</button>
+                        </form>
+                        <form method="post" class="form-rechazo" th:action="@{/admin/comentarios/{id}/rechazar(id=${c.id})}"
+                              th:if="${c.estado != 'RECHAZADO'}">
+                            <input type="hidden" name="estado" th:value="${filtro}">
+                            <label class="visualmente-oculto" th:for="|rechazo-${c.id}|">Motivo del rechazo</label>
+                            <input type="text" name="motivo" maxlength="200" th:id="|rechazo-${c.id}|"
+                                   placeholder="Motivo del rechazo (opcional)">
+                            <button type="submit" class="btn btn-secundario">Rechazar</button>
+                        </form>
+                        <form method="post" th:action="@{/admin/comentarios/{id}/eliminar(id=${c.id})}">
+                            <input type="hidden" name="estado" th:value="${filtro}">
+                            <button type="submit" class="btn-texto-peligro">Eliminar</button>
+                        </form>
+                    </div>
+                </li>
+            </ul>
+
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/comunes :: footer}"></footer>
+
+</body>
+</html>

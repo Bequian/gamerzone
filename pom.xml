@@ -159,6 +159,71 @@
 							<goal>report</goal>
 						</goals>
 					</execution>
+					<!-- Umbral mínimo de cobertura (60 %) por capa: si no se cumple, el build falla -->
+					<execution>
+						<id>verificar-cobertura</id>
+						<phase>test</phase>
+						<goals>
+							<goal>check</goal>
+						</goals>
+						<configuration>
+							<rules>
+								<!-- Capa frontend: controladores web (y las vistas Thymeleaf que renderizan) -->
+								<rule>
+									<element>PACKAGE</element>
+									<includes>
+										<include>com.bequian.gamerzone.controller</include>
+									</includes>
+									<limits>
+										<limit>
+											<counter>LINE</counter>
+											<value>COVEREDRATIO</value>
+											<minimum>0.60</minimum>
+										</limit>
+										<limit>
+											<counter>BRANCH</counter>
+											<value>COVEREDRATIO</value>
+											<minimum>0.60</minimum>
+										</limit>
+									</limits>
+								</rule>
+								<!-- Capa backend: API, servicios, seguridad, modelo y configuración -->
+								<rule>
+									<element>PACKAGE</element>
+									<includes>
+										<include>com.bequian.gamerzone.api*</include>
+										<include>com.bequian.gamerzone.service</include>
+										<include>com.bequian.gamerzone.security</include>
+										<include>com.bequian.gamerzone.model</include>
+										<include>com.bequian.gamerzone.config</include>
+									</includes>
+									<limits>
+										<limit>
+											<counter>LINE</counter>
+											<value>COVEREDRATIO</value>
+											<minimum>0.60</minimum>
+										</limit>
+									</limits>
+								</rule>
+								<!-- Proyecto completo -->
+								<rule>
+									<element>BUNDLE</element>
+									<limits>
+										<limit>
+											<counter>LINE</counter>
+											<value>COVEREDRATIO</value>
+											<minimum>0.60</minimum>
+										</limit>
+										<limit>
+											<counter>BRANCH</counter>
+											<value>COVEREDRATIO</value>
+											<minimum>0.60</minimum>
+										</limit>
+									</limits>
+								</rule>
+							</rules>
+						</configuration>
+					</execution>
 				</executions>
 			</plugin>
 

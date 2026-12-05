@@ -59,6 +59,8 @@ Navegador ─HTTPS─►│ proxy (Apache, 443) ──red "frontend"──► ap
 | **Compartir** eventos en GamerZone (queda en el perfil) y en WhatsApp, X y Facebook | `/eventos/{id}#compartir` | Privada |
 | Panel de administración | `/admin` | Solo rol **ADMIN** |
 | **Gestión de usuarios y administradores**: crear, editar (nombre, roles, contraseña) y eliminar usuarios | `/admin/usuarios` | Solo rol **ADMIN** |
+| **Moderación de comentarios**: revisar, aprobar, rechazar o eliminar comentarios retenidos por el filtro o denunciados | `/admin/comentarios` | Solo rol **ADMIN** |
+| Denunciar un comentario ofensivo, ilegal o spam | Detalle del evento | Usuario autenticado |
 
 Además:
 - `http://IP/eventos` abre la búsqueda pública de eventos (redirigiendo automáticamente a HTTPS).
@@ -99,6 +101,12 @@ Authorization: Bearer <token>
 | `POST` | `/api/admin/usuarios` | Rol **ADMIN** | Crea un usuario (`{"nombre", "correo", "password", "roles": ["USER","ADMIN"]}`) |
 | `PUT` | `/api/admin/usuarios/{id}` | Rol **ADMIN** | Edita nombre y roles; `password` es opcional |
 | `DELETE` | `/api/admin/usuarios/{id}` | Rol **ADMIN** | Elimina un usuario |
+| `POST` | `/api/eventos/{id}/comentarios/{comentarioId}/denuncias` | Privada | Denuncia un comentario (`{"motivo": "OFENSIVO" \| "ILEGAL" \| "SPAM" \| "OTRO"}`) |
+| `GET` | `/api/admin/comentarios?estado=` | Rol **ADMIN** | Comentarios por estado: `PENDIENTE` (por defecto), `DENUNCIADOS`, `PUBLICADO`, `RECHAZADO` o `TODOS` |
+| `GET` | `/api/admin/comentarios/resumen` | Rol **ADMIN** | Cantidad de comentarios en cada estado |
+| `PUT` | `/api/admin/comentarios/{id}/aprobar` | Rol **ADMIN** | Publica el comentario y da por resueltas sus denuncias |
+| `PUT` | `/api/admin/comentarios/{id}/rechazar` | Rol **ADMIN** | Lo oculta; `{"motivo": "..."}` opcional (máx. 200) |
+| `DELETE` | `/api/admin/comentarios/{id}` | Rol **ADMIN** | Elimina el comentario |
 
 ### Parámetros
 
@@ -172,6 +180,16 @@ Respuesta `200`:
   - siempre debe quedar al menos un administrador,
   - al eliminar un usuario se borran sus comentarios y compartidos; sus fotos y videos quedan a nombre del administrador que lo eliminó.
 - Como los 3 usuarios base se restablecen al arrancar, los cambios de roles o contraseña que se les hagan desde el panel se revierten en el siguiente reinicio.
+
+### Moderación de comentarios
+
+Para evitar comentarios ofensivos o ilegales, cada comentario tiene un estado: **Publicado**, **En revisión** o **Rechazado**. Solo los publicados se muestran en el evento y cuentan para la valoración promedio.
+
+- **Filtro automático:** al publicar o editar, si el texto tiene lenguaje ofensivo, frases asociadas a actividades ilegales o enlaces externos, queda **en revisión** (no se rechaza automáticamente, para no castigar falsos positivos). El filtro reconoce variantes como `1d10t4` o `estuuupido`.
+- **Denuncias:** cualquier usuario autenticado puede denunciar un comentario publicado de otra persona (una vez por comentario). Con **3 denuncias** se oculta hasta que un moderador lo revise.
+- **Moderador (ADMIN):** en `/admin/comentarios` (o por la API) aprueba, rechaza con un motivo o elimina. Aprobar da por resueltas las denuncias.
+- El autor sigue viendo su comentario en revisión o rechazado, con el motivo; el resto de los usuarios no lo ve.
+- Editar un comentario en revisión o rechazado no lo publica automáticamente: vuelve a revisión.
 
 ---
 
@@ -344,6 +362,7 @@ Los tests usan H2 en memoria, así que **no necesitan Docker**. Verifican, entre
 - un `USER` no puede crear eventos (**403**) y un `ORGANIZADOR` puede crearlos y eliminarlos,
 - los datos inválidos devuelven **400** con el detalle de cada campo,
 - solo un `ADMIN` puede gestionar usuarios, y no puede quitarse su rol, eliminarse a sí mismo ni dejar el sitio sin administradores.
+- los comentarios ofensivos, con enlaces o con posible contenido ilegal quedan en revisión y no son visibles para otros usuarios; con 3 denuncias un comentario se oculta.
 
 ---
 
@@ -351,7 +370,7 @@ Los tests usan H2 en memoria, así que **no necesitan Docker**. Verifican, entre
 
 | Imagen | Contenido |
 |---|---|
-| `bequian/gamerzone:2.3` | Aplicación Spring Boot (compilada en dos etapas, se ejecuta sin root) |
+| `bequian/gamerzone:2.4` | Aplicación Spring Boot (compilada en dos etapas, se ejecuta sin root) |
 | `bequian/gamerzone-db:1.0` | MySQL 8.4 con configuración UTF-8 |
 | `bequian/gamerzone-proxy:1.2` | Apache con HTTPS y proxy inverso (sin HSTS duplicado) |
 

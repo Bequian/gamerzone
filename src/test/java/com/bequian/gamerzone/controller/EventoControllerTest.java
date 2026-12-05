@@ -4,6 +4,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
@@ -20,6 +21,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.bequian.gamerzone.DatosPrueba;
+import com.bequian.gamerzone.api.dto.ComentarioRequest;
+import com.bequian.gamerzone.service.ComentarioService;
 import com.bequian.gamerzone.service.EventoService;
 
 @SpringBootTest
@@ -31,6 +34,9 @@ class EventoControllerTest {
 
     @Autowired
     private EventoService eventoService;
+
+    @Autowired
+    private ComentarioService comentarioService;
 
     @Test
     void busquedaPublicaFiltraPorCategoria() throws Exception {
@@ -66,5 +72,23 @@ class EventoControllerTest {
     void eventoInexistenteDevuelve404() throws Exception {
         mockMvc.perform(get("/eventos/999999").with(user("user").roles("USER")))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void detalleMuestraElEstadoDeModeracionAlAutorYElBotonDenunciarAOtros() throws Exception {
+        long id = eventoService.crear(DatosPrueba.eventoRequest("Evento detalle moderación")).getId();
+        comentarioService.guardar(id, "user", new ComentarioRequest("eres un idiota", 1));
+        comentarioService.guardar(id, "organizador",
+                new ComentarioRequest("Buen evento", 5));
+
+        mockMvc.perform(get("/eventos/" + id).with(user("user").roles("USER")))
+                .andExpect(status().isOk())
+                .andExpect(content()
+                        .string(Matchers.allOf(Matchers.containsString("En revisión"),
+                                Matchers.containsString("Denunciar"))));
+        // Otro usuario no ve el comentario en revisión
+        mockMvc.perform(get("/eventos/" + id).with(user("admin").roles("USER", "ADMIN")))
+                .andExpect(content()
+                        .string(Matchers.not(Matchers.containsString("eres un idiota"))));
     }
 }

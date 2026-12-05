@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RestController;
 import com.bequian.gamerzone.api.dto.ComentarioRequest;
 import com.bequian.gamerzone.api.dto.ComentarioResponse;
 import com.bequian.gamerzone.api.dto.ComentariosResponse;
+import com.bequian.gamerzone.api.dto.DenunciaRequest;
+import com.bequian.gamerzone.model.MotivoDenuncia;
 import com.bequian.gamerzone.service.ComentarioService;
 
 import jakarta.validation.Valid;
@@ -47,6 +49,16 @@ public class ComentarioApiController {
                     .body(guardado.comentario());
         }
         return ResponseEntity.ok(guardado.comentario());
+    }
+
+    // Denunciar un comentario de otro usuario (ofensivo, ilegal, spam...). Con 3 denuncias se oculta.
+    @PostMapping("/{comentarioId}/denuncias")
+    public ResponseEntity<Void> denunciar(@PathVariable("id") Long id,
+                                          @PathVariable("comentarioId") Long comentarioId,
+                                          @Valid @RequestBody DenunciaRequest request,
+                                          Authentication auth) {
+        comentarioService.denunciar(id, comentarioId, auth.getName(), MotivoDenuncia.valueOf(request.motivo()));
+        return ResponseEntity.noContent().build();
     }
 
     // Solo el autor del comentario o un ADMIN (403 en otro caso)

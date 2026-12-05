@@ -36,4 +36,30 @@ class ComentarioTest {
         assertThat(comentario.getTexto()).isEqualTo("Excelente");
         assertThat(comentario.getValoracion()).isEqualTo(5);
     }
+
+    @Test
+    void unComentarioNuevoQuedaPublicado() {
+        Comentario comentario = new Comentario(evento(), usuario(), "Bueno", 4);
+        assertThat(comentario.getEstado()).isEqualTo(EstadoComentario.PUBLICADO);
+        assertThat(comentario.isPublicado()).isTrue();
+        assertThat(comentario.getMotivoModeracion()).isNull();
+    }
+
+    @Test
+    void cambiosDeEstadoDeModeracion() {
+        Comentario comentario = new Comentario(evento(), usuario(), "Texto", 1);
+
+        comentario.enviarARevision("Posible lenguaje ofensivo");
+        assertThat(comentario.getEstado()).isEqualTo(EstadoComentario.PENDIENTE);
+        assertThat(comentario.isPublicado()).isFalse();
+        assertThat(comentario.getMotivoModeracion()).isEqualTo("Posible lenguaje ofensivo");
+
+        comentario.rechazar("Incumple las normas");
+        assertThat(comentario.getEstado()).isEqualTo(EstadoComentario.RECHAZADO);
+        assertThat(comentario.getMotivoModeracion()).isEqualTo("Incumple las normas");
+
+        comentario.publicar();
+        assertThat(comentario.isPublicado()).isTrue();
+        assertThat(comentario.getMotivoModeracion()).isNull();
+    }
 }

@@ -237,22 +237,46 @@
                             th:text="${miComentario != null} ? 'Actualizar comentario' : 'Publicar comentario'">Publicar comentario</button>
                 </form>
 
-                <p class="texto-suave" th:if="${comentarios.total == 0}">Aún no hay comentarios. ¡Sé el primero en opinar!</p>
+                <p class="texto-suave" th:if="${#lists.isEmpty(comentarios.comentarios)}">Aún no hay comentarios. ¡Sé el primero en opinar!</p>
 
-                <ul class="comentarios" th:unless="${comentarios.total == 0}">
-                    <li class="comentario" th:each="c : ${comentarios.comentarios}">
+                <ul class="comentarios" th:unless="${#lists.isEmpty(comentarios.comentarios)}">
+                    <li class="comentario" th:each="c : ${comentarios.comentarios}"
+                        th:classappend="${c.estado != 'PUBLICADO'} ? 'comentario-moderado'">
                         <div class="comentario-cabecera">
                             <strong th:text="${c.autor}">Autor</strong>
+                            <!-- Solo el autor ve sus comentarios que no están publicados -->
+                            <span class="badge badge-revision" th:if="${c.estado == 'PENDIENTE'}">En revisión</span>
+                            <span class="badge badge-rechazado" th:if="${c.estado == 'RECHAZADO'}">Rechazado</span>
                             <span class="estrellas" th:attr="aria-label=|${c.valoracion} de 5 estrellas|"
                                   th:text="${#strings.repeat('★', c.valoracion)} + ${#strings.repeat('☆', 5 - c.valoracion)}">★★★★☆</span>
                             <span class="comentario-fecha" th:text="${#temporals.format(c.fecha, 'dd/MM/yyyy HH:mm')}">01/01/2026</span>
                         </div>
                         <!-- th:text escapa el contenido: un comentario con <script> se muestra como texto (sin XSS) -->
                         <p th:text="${c.texto}">Texto del comentario</p>
-                        <form th:if="${c.propio or #authorization.expression('hasRole(''ADMIN'')')}" method="post"
-                              th:action="@{/eventos/{id}/comentarios/{c}/eliminar(id=${evento.id},c=${c.id})}">
-                            <button type="submit" class="btn-texto-peligro">Eliminar</button>
-                        </form>
+                        <p class="campo-ayuda comentario-motivo" th:if="${c.propio and c.motivo != null}"
+                           th:text="|Moderación: ${c.motivo}. Solo tú puedes ver este comentario.|">Motivo</p>
+                        <div class="comentario-acciones">
+                            <form th:if="${c.propio or #authorization.expression('hasRole(''ADMIN'')')}" method="post"
+                                  th:action="@{/eventos/{id}/comentarios/{c}/eliminar(id=${evento.id},c=${c.id})}">
+                                <button type="submit" class="btn-texto-peligro">Eliminar</button>
+                            </form>
+                            <!-- Denunciar: solo comentarios publicados de otras personas, una vez por usuario -->
+                            <details class="denunciar" th:if="${!c.propio and c.estado == 'PUBLICADO' and !c.denunciadoPorMi}">
+                                <summary>Denunciar</summary>
+                                <form method="post" class="form-denuncia"
+                                      th:action="@{/eventos/{id}/comentarios/{c}/denunciar(id=${evento.id},c=${c.id})}">
+                                    <label th:for="|motivo-${c.id}|">Motivo</label>
+                                    <select th:id="|motivo-${c.id}|" name="motivo" required>
+                                        <option value="OFENSIVO">Lenguaje ofensivo o discriminatorio</option>
+                                        <option value="ILEGAL">Contenido ilegal</option>
+                                        <option value="SPAM">Spam o publicidad</option>
+                                        <option value="OTRO">Otro motivo</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-secundario">Enviar denuncia</button>
+                                </form>
+                            </details>
+                            <span class="campo-ayuda" th:if="${c.denunciadoPorMi}">Ya denunciaste este comentario</span>
+                        </div>
                     </li>
                 </ul>
             </section>

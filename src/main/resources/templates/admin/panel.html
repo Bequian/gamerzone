@@ -35,6 +35,11 @@
                     <a class="card-link" th:href="@{/admin/usuarios}">Gestionar usuarios →</a>
                 </div>
                 <div class="stat">
+                    <span class="stat-valor" th:text="${comentariosPorRevisar}">0</span>
+                    <span class="stat-label">Comentarios por revisar</span>
+                    <a class="card-link" th:href="@{/admin/comentarios}">Moderar comentarios →</a>
+                </div>
+                <div class="stat">
                     <span class="stat-valor" sec:authentication="name">admin</span>
                     <span class="stat-label">Sesión actual</span>
                 </div>

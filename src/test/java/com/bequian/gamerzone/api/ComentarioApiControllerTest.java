@@ -75,4 +75,53 @@ class ComentarioApiControllerTest {
                         .header("Authorization", DatosPrueba.bearer(mockMvc, "admin", "test-admin")))
                 .andExpect(status().isNotFound());
     }
+
+    // ===== Moderación: comentarios en revisión y denuncias por la API =====
+
+    @Test
+    void comentarioConEnlaceQuedaEnRevisionYNoSeMuestraAOtros() throws Exception {
+        long id = eventoService.crear(DatosPrueba.eventoRequest("Evento API revisión")).getId();
+        String ruta = "/api/eventos/" + id + "/comentarios";
+
+        mockMvc.perform(post(ruta).header("Authorization", DatosPrueba.bearer(mockMvc, "user", "test-user"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"texto\":\"Entradas baratas en www.reventa.cl\",\"valoracion\":5}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.estado").value("PENDIENTE"))
+                .andExpect(jsonPath("$.motivo").value("Contiene enlaces externos"));
+
+        mockMvc.perform(get(ruta).header("Authorization", DatosPrueba.bearer(mockMvc, "organizador", "test-org")))
+                .andExpect(jsonPath("$.total").value(0))
+                .andExpect(jsonPath("$.comentarios").isEmpty());
+    }
+
+    @Test
+    void denunciarPorLaApi() throws Exception {
+        long id = eventoService.crear(DatosPrueba.eventoRequest("Evento API denuncias")).getId();
+        String ruta = "/api/eventos/" + id + "/comentarios";
+        String org = DatosPrueba.bearer(mockMvc, "organizador", "test-org");
+        long comentarioId = DatosPrueba.idDe(mockMvc.perform(post(ruta).header("Authorization", org)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"texto\":\"Opinión\",\"valoracion\":3}"))
+                .andReturn().getResponse().getContentAsString());
+        String user = DatosPrueba.bearer(mockMvc, "user", "test-user");
+        String denuncias = ruta + "/" + comentarioId + "/denuncias";
+
+        mockMvc.perform(post(denuncias).header("Authorization", user)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"SPAM\"}"))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(post(denuncias).header("Authorization", user)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"SPAM\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensaje").value("Ya denunciaste este comentario"));
+        mockMvc.perform(post(denuncias).header("Authorization", org)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"OTRO\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensaje").value("No puedes denunciar tu propio comentario"));
+        mockMvc.perform(post(denuncias).header("Authorization", user)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"NO_ME_GUSTA\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.motivo").exists());
+        mockMvc.perform(post(denuncias).contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"SPAM\"}"))
+                .andExpect(status().isUnauthorized());
+    }
 }

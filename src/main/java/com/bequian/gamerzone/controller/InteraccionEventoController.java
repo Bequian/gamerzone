@@ -16,6 +16,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.bequian.gamerzone.api.dto.ComentarioRequest;
+import com.bequian.gamerzone.model.MotivoDenuncia;
 import com.bequian.gamerzone.service.ComentarioService;
 import com.bequian.gamerzone.service.CompartirService;
 import com.bequian.gamerzone.service.MultimediaService;
@@ -56,10 +57,44 @@ public class InteraccionEventoController {
             redirect.addFlashAttribute("errorComentario", result.getAllErrors().get(0).getDefaultMessage());
             return volver(id, "comentarios");
         }
-        boolean creado = comentarioService.guardar(id, auth.getName(), form).creado();
-        redirect.addFlashAttribute("mensajeComentario",
-                creado ? "¡Gracias! Tu comentario fue publicado." : "Tu comentario fue actualizado.");
+        ComentarioService.Guardado guardado = comentarioService.guardar(id, auth.getName(), form);
+        if (!guardado.publicado()) {
+            redirect.addFlashAttribute("mensajeComentario",
+                    "Tu comentario quedó en revisión: un moderador lo revisará antes de publicarlo.");
+        } else {
+            redirect.addFlashAttribute("mensajeComentario",
+                    guardado.creado() ? "¡Gracias! Tu comentario fue publicado." : "Tu comentario fue actualizado.");
+        }
         return volver(id, "comentarios");
+    }
+
+    // Cualquier usuario autenticado puede denunciar un comentario ofensivo o ilegal de otra persona
+    @PostMapping("/comentarios/{comentarioId}/denunciar")
+    public String denunciar(@PathVariable("id") Long id,
+                            @PathVariable("comentarioId") Long comentarioId,
+                            @RequestParam(name = "motivo", required = false) String motivo,
+                            Authentication auth,
+                            RedirectAttributes redirect) {
+        try {
+            boolean oculto = comentarioService.denunciar(id, comentarioId, auth.getName(), motivoValido(motivo));
+            redirect.addFlashAttribute("mensajeComentario", oculto
+                    ? "Gracias por tu denuncia. El comentario quedó oculto hasta que un moderador lo revise."
+                    : "Gracias por tu denuncia. Un moderador revisará el comentario.");
+        } catch (ValidacionException e) {
+            redirect.addFlashAttribute("errorComentario", e.getMessage());
+        }
+        return volver(id, "comentarios");
+    }
+
+    private static MotivoDenuncia motivoValido(String motivo) {
+        if (motivo == null) {
+            throw new ValidacionException("Selecciona un motivo válido para la denuncia");
+        }
+        try {
+            return MotivoDenuncia.valueOf(motivo);
+        } catch (IllegalArgumentException e) {
+            throw new ValidacionException("Selecciona un motivo válido para la denuncia");
+        }
     }
 
     @PostMapping("/comentarios/{comentarioId}/eliminar")

@@ -3,24 +3,29 @@ package com.bequian.gamerzone.controller;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import java.util.Set;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import com.bequian.gamerzone.DatosPrueba;
+import com.bequian.gamerzone.model.MotivoDenuncia;
+import com.bequian.gamerzone.model.Usuario;
+import com.bequian.gamerzone.repository.UsuarioRepository;
 import com.bequian.gamerzone.service.ComentarioService;
 import com.bequian.gamerzone.service.EventoService;
 import com.bequian.gamerzone.service.MultimediaService;
@@ -43,6 +48,9 @@ class InteraccionEventoControllerTest {
 
     @Autowired
     private ComentarioService comentarioService;
+
+    @Autowired
+    private UsuarioRepository usuarioRepository;
 
     private long nuevoEvento(String titulo) {
         return eventoService.crear(DatosPrueba.eventoRequest(titulo)).getId();
@@ -136,5 +144,60 @@ class InteraccionEventoControllerTest {
     void usuarioSinRolNoPuedeAgregarMultimedia() throws Exception {
         mockMvc.perform(post("/eventos/1/videos").with(USUARIO).with(csrf()).param("url", "https://youtu.be/dQw4w9WgXcQ"))
                 .andExpect(status().isForbidden());
+    }
+
+    // ===== Moderación de comentarios =====
+
+    @Test
+    void comentarioOfensivoQuedaEnRevision() throws Exception {
+        long id = nuevoEvento("Evento comentario ofensivo web");
+        mockMvc.perform(post("/eventos/" + id + "/comentarios").with(USUARIO).with(csrf())
+                        .param("texto", "Que evento mas estupido").param("valoracion", "1"))
+                .andExpect(flash().attribute("mensajeComentario",
+                        "Tu comentario quedó en revisión: un moderador lo revisará antes de publicarlo."));
+    }
+
+    @Test
+    void denunciarUnComentarioDesdeLaWeb() throws Exception {
+        long id = nuevoEvento("Evento denuncia web");
+        mockMvc.perform(post("/eventos/" + id + "/comentarios").with(ORGANIZADOR).with(csrf())
+                .param("texto", "Comentario discutible").param("valoracion", "2"));
+        long comentarioId = comentarioService.listar(id, "organizador").comentarios().get(0).id();
+        String ruta = "/eventos/" + id + "/comentarios/" + comentarioId + "/denunciar";
+
+        mockMvc.perform(post(ruta).with(USUARIO).with(csrf()).param("motivo", "OFENSIVO"))
+                .andExpect(redirectedUrl("/eventos/" + id + "#comentarios"))
+                .andExpect(flash().attribute("mensajeComentario",
+                        "Gracias por tu denuncia. Un moderador revisará el comentario."));
+        // Segunda vez: error amigable
+        mockMvc.perform(post(ruta).with(USUARIO).with(csrf()).param("motivo", "OFENSIVO"))
+                .andExpect(flash().attribute("errorComentario", "Ya denunciaste este comentario"));
+        // Motivo fuera de la lista o ausente
+        mockMvc.perform(post(ruta).with(user("admin").roles("USER", "ADMIN")).with(csrf()).param("motivo", "XSS"))
+                .andExpect(flash().attribute("errorComentario", "Selecciona un motivo válido para la denuncia"));
+        mockMvc.perform(post(ruta).with(user("admin").roles("USER", "ADMIN")).with(csrf()))
+                .andExpect(flash().attribute("errorComentario", "Selecciona un motivo válido para la denuncia"));
+        // Sin CSRF
+        mockMvc.perform(post(ruta).with(user("admin").roles("USER", "ADMIN")).param("motivo", "SPAM"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void alLlegarALaTerceraDenunciaElComentarioSeOculta() throws Exception {
+        long id = nuevoEvento("Evento tres denuncias web");
+        mockMvc.perform(post("/eventos/" + id + "/comentarios").with(ORGANIZADOR).with(csrf())
+                .param("texto", "Comentario polémico").param("valoracion", "2"));
+        long comentarioId = comentarioService.listar(id, "organizador").comentarios().get(0).id();
+        String ruta = "/eventos/" + id + "/comentarios/" + comentarioId + "/denunciar";
+        String[] denunciantes = {"user", "admin"};
+        for (String d : denunciantes) {
+            comentarioService.denunciar(id, comentarioId, d, MotivoDenuncia.SPAM);
+        }
+        String tercero = usuarioRepository.save(new Usuario(
+                DatosPrueba.correoUnico("web"), "hash", "Tercero", Set.of("USER"))).getUsername();
+
+        mockMvc.perform(post(ruta).with(user(tercero).roles("USER")).with(csrf()).param("motivo", "SPAM"))
+                .andExpect(flash().attribute("mensajeComentario",
+                        "Gracias por tu denuncia. El comentario quedó oculto hasta que un moderador lo revise."));
     }
 }
