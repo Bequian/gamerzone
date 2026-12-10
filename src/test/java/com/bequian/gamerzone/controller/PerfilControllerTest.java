@@ -63,4 +63,13 @@ class PerfilControllerTest {
         assertThat(usuarioService.obtenerPerfil("organizador").gamertag())
                 .isEqualTo("OrgGamer");
     }
+
+    @Test
+    void perfilSinAvatarMuestraElErrorDeCampoObligatorio() throws Exception {
+        mockMvc.perform(post("/perfil").with(user("user").roles("USER")).with(csrf())
+                        .param("gamertag", "Jugador_1").param("juegos", "Minecraft"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("perfil"))
+                .andExpect(model().attributeHasFieldErrorCode("perfilForm", "avatar", "NotBlank"));
+    }
 }

@@ -57,6 +57,21 @@ class EventoControllerTest {
     }
 
     @Test
+    void filtrarConUnaFechaOConRangoValidoNoMuestraError() throws Exception {
+        // Solo "desde" o solo "hasta": el rango queda abierto y no hay nada que comparar
+        mockMvc.perform(get("/eventos").param("desde", "2030-01-01"))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeDoesNotExist("errorFechas"));
+        mockMvc.perform(get("/eventos").param("hasta", "2030-01-01"))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeDoesNotExist("errorFechas"));
+        // Rango completo y en orden: tampoco hay error
+        mockMvc.perform(get("/eventos").param("desde", "2030-01-01").param("hasta", "2030-12-31"))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeDoesNotExist("errorFechas"));
+    }
+
+    @Test
     void detalleRequiereSesionYMuestraElEvento() throws Exception {
         long id = eventoService.crear(DatosPrueba.eventoRequest("Evento detalle web")).getId();
 

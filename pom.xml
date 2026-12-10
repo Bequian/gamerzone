@@ -159,7 +159,7 @@
 							<goal>report</goal>
 						</goals>
 					</execution>
-					<!-- Umbral mínimo de cobertura (60 %) por capa: si no se cumple, el build falla -->
+					<!-- Umbral mínimo de cobertura (90 %) por capa: si no se cumple, el build falla -->
 					<execution>
 						<id>verificar-cobertura</id>
 						<phase>test</phase>
@@ -178,12 +178,12 @@
 										<limit>
 											<counter>LINE</counter>
 											<value>COVEREDRATIO</value>
-											<minimum>0.60</minimum>
+											<minimum>0.90</minimum>
 										</limit>
 										<limit>
 											<counter>BRANCH</counter>
 											<value>COVEREDRATIO</value>
-											<minimum>0.60</minimum>
+											<minimum>0.90</minimum>
 										</limit>
 									</limits>
 								</rule>
@@ -201,7 +201,7 @@
 										<limit>
 											<counter>LINE</counter>
 											<value>COVEREDRATIO</value>
-											<minimum>0.60</minimum>
+											<minimum>0.90</minimum>
 										</limit>
 									</limits>
 								</rule>
@@ -212,12 +212,12 @@
 										<limit>
 											<counter>LINE</counter>
 											<value>COVEREDRATIO</value>
-											<minimum>0.60</minimum>
+											<minimum>0.90</minimum>
 										</limit>
 										<limit>
 											<counter>BRANCH</counter>
 											<value>COVEREDRATIO</value>
-											<minimum>0.60</minimum>
+											<minimum>0.90</minimum>
 										</limit>
 									</limits>
 								</rule>

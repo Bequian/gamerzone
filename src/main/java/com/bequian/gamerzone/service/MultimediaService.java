@@ -4,7 +4,6 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.util.Iterator;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -174,11 +173,8 @@ public class MultimediaService {
 
     private static BufferedImage decodificar(byte[] datos, String formato) {
         try (ImageInputStream entrada = ImageIO.createImageInputStream(new ByteArrayInputStream(datos))) {
-            Iterator<ImageReader> lectores = ImageIO.getImageReadersByFormatName(formato);
-            if (entrada == null || !lectores.hasNext()) {
-                throw new ValidacionException("La imagen no es válida");
-            }
-            ImageReader lector = lectores.next();
+            // El JDK siempre incluye lectores de JPEG y PNG (formatos ya verificados por su firma)
+            ImageReader lector = ImageIO.getImageReadersByFormatName(formato).next();
             try {
                 lector.setInput(entrada, true, true);
                 // Se revisan las dimensiones ANTES de decodificar la imagen completa en memoria
@@ -186,11 +182,8 @@ public class MultimediaService {
                     throw new ValidacionException("La imagen supera las dimensiones máximas de "
                             + MAX_DIMENSION + " x " + MAX_DIMENSION + " px");
                 }
-                BufferedImage imagen = lector.read(0);
-                if (imagen == null) {
-                    throw new ValidacionException("La imagen no es válida");
-                }
-                return imagen;
+                // read() devuelve la imagen o lanza una excepción: nunca null
+                return lector.read(0);
             } finally {
                 lector.dispose();
             }
@@ -202,20 +195,12 @@ public class MultimediaService {
         }
     }
 
+    // La imagen viene del mismo decodificador (JPEG o PNG), por lo que siempre se puede volver a escribir
+    // en su formato. Un JPEG decodificado por el JDK nunca trae transparencia, así que no se necesita
+    // convertirlo a RGB (esa conversión era código muerto y se eliminó).
     private static byte[] recodificar(BufferedImage imagen, String formato) {
-        BufferedImage salida = imagen;
-        if ("jpeg".equals(formato) && imagen.getColorModel().hasAlpha()) {
-            // JPEG no admite transparencia: se convierte a RGB
-            salida = new BufferedImage(imagen.getWidth(), imagen.getHeight(), BufferedImage.TYPE_INT_RGB);
-            java.awt.Graphics2D lienzo = salida.createGraphics();
-            try {
-                lienzo.drawImage(imagen, 0, 0, java.awt.Color.WHITE, null);
-            } finally {
-                lienzo.dispose();
-            }
-        }
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            if (!ImageIO.write(salida, "png".equals(formato) ? "png" : "jpg", out)) {
+            if (!ImageIO.write(imagen, "png".equals(formato) ? "png" : "jpg", out)) {
                 throw new ValidacionException("La imagen no es válida");
             }
             return out.toByteArray();

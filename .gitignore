@@ -35,6 +35,8 @@ build/
 ### Secretos ###
 .env
 certs/
+*.pem
+*.key
 
 ### SonarQube ###
 .sonar/

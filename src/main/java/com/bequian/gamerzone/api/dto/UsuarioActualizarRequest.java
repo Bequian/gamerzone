@@ -2,6 +2,8 @@ package com.bequian.gamerzone.api.dto;
 
 import java.util.List;
 
+import com.bequian.gamerzone.model.PoliticaPassword;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -11,8 +13,7 @@ import jakarta.validation.constraints.Size;
 public record UsuarioActualizarRequest(
         @NotBlank @Size(max = 60) String nombre,
         @NotNull(message = "Indica los roles") List<String> roles,
-        @Size(min = 8, max = 72)
-        @Pattern(regexp = "^(?=.*[A-Za-z])(?=.*\\d).+$",
-                 message = "La contraseña debe incluir al menos una letra y un número")
+        @Size(min = PoliticaPassword.LARGO_MINIMO, max = PoliticaPassword.LARGO_MAXIMO)
+        @Pattern(regexp = PoliticaPassword.REGEX_LETRA_Y_NUMERO, message = PoliticaPassword.MENSAJE_LETRA_Y_NUMERO)
         String password) {
 }

@@ -121,6 +121,13 @@ class GestionUsuarioServiceTest {
     }
 
     @Test
+    void crearSinCorreoSeRechaza() {
+        assertThatThrownBy(() -> servicio.crear("Ana", null, "Clave1234", List.of()))
+                .isInstanceOf(ValidacionException.class)
+                .hasMessage("Ingresa un correo válido");
+    }
+
+    @Test
     void crearRechazaCorreoDemasiadoLargo() {
         String largo = "a".repeat(95) + "@test.cl";
         assertThatThrownBy(() -> servicio.crear("Ana", largo, "Clave1234", List.of()))
@@ -194,6 +201,15 @@ class GestionUsuarioServiceTest {
     @Test
     void conVariosAdministradoresSePuedeQuitarElRolAOtro() {
         assertThat(servicio.actualizar(2L, "Jefa", List.of(), null, "admin").getRoles()).containsExactly("USER");
+    }
+
+    @Test
+    void adminQueConservaSuRolNoNecesitaValidacionesExtra() {
+        // Aunque sea el último administrador, editar su nombre sin quitarle ADMIN está permitido
+        when(usuarioRepository.contarPorRol("ADMIN")).thenReturn(1L);
+        Usuario actualizado = servicio.actualizar(1L, "Admin General", List.of("ADMIN"), null, "admin");
+        assertThat(actualizado.getNombre()).isEqualTo("Admin General");
+        assertThat(actualizado.getRoles()).containsExactlyInAnyOrder("USER", "ADMIN");
     }
 
     // ===== Eliminar =====

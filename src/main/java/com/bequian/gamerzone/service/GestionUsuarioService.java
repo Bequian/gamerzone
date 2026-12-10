@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.bequian.gamerzone.model.PoliticaPassword;
 import com.bequian.gamerzone.model.Usuario;
 import com.bequian.gamerzone.repository.ComentarioRepository;
 import com.bequian.gamerzone.repository.CompartidoRepository;
@@ -34,8 +35,6 @@ public class GestionUsuarioService {
     // Lista blanca: solo estos roles se pueden asignar
     public static final List<String> ROLES = List.of(ROL_USER, ROL_ORGANIZADOR, ROL_ADMIN);
 
-    // Misma política de contraseñas que el registro
-    private static final Pattern PASSWORD = Pattern.compile("^(?=.*[A-Za-z])(?=.*\\d).{8,72}$");
     private static final Pattern CORREO = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
 
     private final UsuarioRepository usuarioRepository;
@@ -153,7 +152,7 @@ public class GestionUsuarioService {
     }
 
     public static boolean passwordValida(String password) {
-        return password != null && PASSWORD.matcher(password).matches();
+        return PoliticaPassword.esValida(password);   // misma política que el registro
     }
 
     // USER siempre se incluye; cualquier rol fuera de la lista blanca se rechaza
@@ -180,7 +179,7 @@ public class GestionUsuarioService {
 
     private void validarPassword(String password) {
         if (!passwordValida(password)) {
-            throw new ValidacionException("La contraseña debe tener entre 8 y 72 caracteres, con al menos una letra y un número");
+            throw new ValidacionException(PoliticaPassword.MENSAJE_COMPLETO);
         }
     }
 

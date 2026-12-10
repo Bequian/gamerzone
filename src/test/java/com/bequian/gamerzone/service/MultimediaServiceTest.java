@@ -3,7 +3,9 @@ package com.bequian.gamerzone.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -11,6 +13,8 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
+import java.awt.image.RenderedImage;
 
 import javax.imageio.ImageIO;
 
@@ -22,6 +26,8 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
+import org.mockito.Mockito;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -204,6 +210,46 @@ class MultimediaServiceTest {
 
         assertThatThrownBy(() -> servicio.validarImagen(roto))
                 .isInstanceOf(ValidacionException.class).hasMessage("No fue posible leer la imagen");
+    }
+
+    // ===== Recodificación (se simula ImageIO.write para forzar cada caso límite) =====
+    // CALLS_REAL_METHODS: la lectura de la imagen es real; solo se reemplaza la escritura.
+
+    @Test
+    void rechazaImagenQueAlRecodificarSuperaLos2MB() throws IOException {
+        byte[] datos = imagen(10, 10, "png");
+        try (MockedStatic<ImageIO> io = mockStatic(ImageIO.class, Mockito.CALLS_REAL_METHODS)) {
+            io.when(() -> ImageIO.write(any(RenderedImage.class), anyString(), any(OutputStream.class)))
+                    .thenAnswer(inv -> {
+                        inv.getArgument(2, OutputStream.class).write(new byte[FotoEvento.TAMANO_MAXIMO + 1]);
+                        return true;
+                    });
+            assertThatThrownBy(() -> servicio.validarImagen(archivo(datos)))
+                    .isInstanceOf(ValidacionException.class)
+                    .hasMessage("La imagen supera el tamaño máximo de 2 MB");
+        }
+    }
+
+    @Test
+    void rechazaImagenSiNoHayEscritorDisponible() throws IOException {
+        byte[] datos = imagen(10, 10, "jpg");
+        try (MockedStatic<ImageIO> io = mockStatic(ImageIO.class, Mockito.CALLS_REAL_METHODS)) {
+            io.when(() -> ImageIO.write(any(RenderedImage.class), anyString(), any(OutputStream.class)))
+                    .thenReturn(false);
+            assertThatThrownBy(() -> servicio.validarImagen(archivo(datos)))
+                    .isInstanceOf(ValidacionException.class).hasMessage("La imagen no es válida");
+        }
+    }
+
+    @Test
+    void errorAlRecodificarSeInformaSinDetallesInternos() throws IOException {
+        byte[] datos = imagen(10, 10, "png");
+        try (MockedStatic<ImageIO> io = mockStatic(ImageIO.class, Mockito.CALLS_REAL_METHODS)) {
+            io.when(() -> ImageIO.write(any(RenderedImage.class), anyString(), any(OutputStream.class)))
+                    .thenThrow(new IOException("fallo interno del codificador"));
+            assertThatThrownBy(() -> servicio.validarImagen(archivo(datos)))
+                    .isInstanceOf(ValidacionException.class).hasMessage("No fue posible procesar la imagen");
+        }
     }
 
     // ===== Operaciones con repositorios simulados =====

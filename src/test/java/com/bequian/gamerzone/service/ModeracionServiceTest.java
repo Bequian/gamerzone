@@ -135,6 +135,9 @@ class ModeracionServiceTest {
     @Test
     void filtroNoValidoSeRechaza() {
         assertThat(ModeracionService.normalizarFiltro(" publicado ")).isEqualTo("PUBLICADO");
+        // Sin filtro (nulo o en blanco) se muestran los pendientes de revisión
+        assertThat(ModeracionService.normalizarFiltro(null)).isEqualTo("PENDIENTE");
+        assertThat(ModeracionService.normalizarFiltro("   ")).isEqualTo("PENDIENTE");
         assertThatThrownBy(() -> ModeracionService.normalizarFiltro("BORRADOS"))
                 .isInstanceOf(ValidacionException.class).hasMessage("Filtro no válido");
     }
