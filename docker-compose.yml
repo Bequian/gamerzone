@@ -25,7 +25,7 @@ services:
 
   app:
     build: .
-    image: bequian/gamerzone:2.4
+    image: bequian/gamerzone:2.5
     restart: unless-stopped
     depends_on:
       db:
