@@ -732,3 +732,15 @@ input:focus-visible {
     clip: rect(0 0 0 0);
     white-space: nowrap;
 }
+
+/* ========== Marcas de empresas ========== */
+.seccion-marcas { margin-top: 2.5rem; }
+.marcas-evento { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.9rem; }
+.marcas-evento li { display: flex; flex-direction: column; gap: 0.25rem; padding-bottom: 0.9rem; border-bottom: 1px solid var(--borde); }
+.marcas-evento li:last-child { border-bottom: none; padding-bottom: 0; }
+.marcas-evento .badge { align-self: flex-start; }
+.marcas-evento p { margin: 0; }
+.marcas-evento .marca-oferta { align-self: flex-start; }
+.acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.alerta-filtro { color: #facc15; }
+.etiqueta-en-linea { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; }

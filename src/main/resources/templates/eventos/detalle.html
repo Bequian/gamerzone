@@ -76,6 +76,21 @@
                         </ul>
                     </aside>
 
+                    <!-- ===== Marcas presentes y publicidad ===== -->
+                    <aside class="panel" id="marcas" th:unless="${#lists.isEmpty(marcas)}">
+                        <h2>Marcas</h2>
+                        <ul class="marcas-evento">
+                            <li th:each="marca : ${marcas}">
+                                <strong th:text="${marca.nombre}">Marca</strong>
+                                <span class="badge" th:if="${marca.presenteEn(evento.id)}">Presente en el evento</span>
+                                <span class="badge badge-revision" th:unless="${marca.presenteEn(evento.id)}">Publicidad</span>
+                                <span class="marca-rubro" th:text="${marca.rubro}">Rubro</span>
+                                <p class="texto-suave" th:text="${marca.mensaje}">Mensaje</p>
+                                <span class="marca-oferta" th:if="${marca.oferta}" th:text="${marca.oferta}">Oferta</span>
+                            </li>
+                        </ul>
+                    </aside>
+
                     <!-- ===== Compartir ===== -->
                     <aside class="panel" id="compartir">
                         <h2>Compartir</h2>
@@ -265,13 +280,14 @@
                                 <summary>Denunciar</summary>
                                 <form method="post" class="form-denuncia"
                                       th:action="@{/eventos/{id}/comentarios/{c}/denunciar(id=${evento.id},c=${c.id})}">
-                                    <label th:for="|motivo-${c.id}|">Motivo</label>
-                                    <select th:id="|motivo-${c.id}|" name="motivo" required>
+                                    <label class="etiqueta-en-linea">Motivo
+                                    <select name="motivo" required>
                                         <option value="OFENSIVO">Lenguaje ofensivo o discriminatorio</option>
                                         <option value="ILEGAL">Contenido ilegal</option>
                                         <option value="SPAM">Spam o publicidad</option>
                                         <option value="OTRO">Otro motivo</option>
                                     </select>
+                                    </label>
                                     <button type="submit" class="btn btn-secundario">Enviar denuncia</button>
                                 </form>
                             </details>

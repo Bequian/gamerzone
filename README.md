@@ -49,7 +49,7 @@ Navegador ─HTTPS─►│ proxy (Apache, 443) ──red "frontend"──► ap
 | Funcionalidad | Ruta | Acceso |
 |---|---|---|
 | Inicio con **eventos destacados**, **próximos eventos** y **publicidad de marcas asociadas** | `/` y `/home` | Pública |
-| **Registro** de usuarios (nombre, correo y contraseña) | `/registro` | Pública |
+| **Registro** de usuarios (nombre, correo y contraseña), como **jugador** o como **empresa** | `/registro` | Pública |
 | Inicio de sesión | `/login` | Pública |
 | **Perfil**: gamertag, avatar, juegos de interés y opciones de notificación | `/perfil` | Privada |
 | **Búsqueda de eventos** por categoría, ubicación y rango de fechas | `/eventos` | Pública |
@@ -61,6 +61,8 @@ Navegador ─HTTPS─►│ proxy (Apache, 443) ──red "frontend"──► ap
 | **Gestión de usuarios y administradores**: crear, editar (nombre, roles, contraseña) y eliminar usuarios | `/admin/usuarios` | Solo rol **ADMIN** |
 | **Moderación de comentarios**: revisar, aprobar, rechazar o eliminar comentarios retenidos por el filtro o denunciados | `/admin/comentarios` | Solo rol **ADMIN** |
 | Denunciar un comentario ofensivo, ilegal o spam | Detalle del evento | Usuario autenticado |
+| **Marcas de la empresa**: crear, editar y eliminar sus marcas, elegir en qué secciones se muestra su publicidad (inicio, búsqueda de eventos, detalle de eventos) y en qué eventos estará presente | `/empresa/marcas` | Solo rol **EMPRESA** |
+| **Revisión de publicidad**: aprobar, rechazar con motivo o eliminar las marcas de las empresas | `/admin/marcas` | Solo rol **ADMIN** |
 
 Además:
 - `http://IP/eventos` abre la búsqueda pública de eventos (redirigiendo automáticamente a HTTPS).
@@ -82,6 +84,15 @@ Authorization: Bearer <token>
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
 | `POST` | `/api/auth/login` | Pública | Recibe usuario y contraseña; devuelve un token JWT |
+| `POST` | `/api/auth/renovar` | Token vigente | Entrega un token nuevo y revoca el actual (rotación). Máximo 8 horas por sesión |
+| `POST` | `/api/auth/logout` | Token vigente | Cierra la sesión: el token deja de funcionar aunque no haya expirado |
+| `POST` | `/api/auth/logout-todas` | Token vigente | Cierra todas las sesiones del usuario en la API |
+| `GET` | `/api/marcas?seccion=` | Pública | Publicidad aprobada de una sección: `INICIO` (por defecto), `EVENTOS` o `DETALLE_EVENTO` |
+| `GET` / `POST` | `/api/empresa/marcas` | Rol **EMPRESA** | Lista o crea marcas propias (`{"nombre", "rubro", "mensaje", "oferta", "secciones": [...], "eventos": [ids]}`) |
+| `PUT` / `DELETE` | `/api/empresa/marcas/{id}` | Rol **EMPRESA** (dueña) | Edita (vuelve a revisión) o elimina una marca propia |
+| `GET` | `/api/admin/marcas?estado=` y `/api/admin/marcas/resumen` | Rol **ADMIN** | Marcas por estado: `PENDIENTE` (por defecto), `APROBADA`, `RECHAZADA` o `TODAS` |
+| `PUT` | `/api/admin/marcas/{id}/aprobar` y `/rechazar` | Rol **ADMIN** | Publica o rechaza (`{"motivo": "..."}` opcional) una marca |
+| `DELETE` | `/api/admin/marcas/{id}` | Rol **ADMIN** | Elimina una marca |
 | `GET` | `/api/eventos` | Pública | Lista y busca eventos |
 | `GET` | `/api/eventos/{id}` | Privada (cualquier usuario autenticado) | Detalle de un evento |
 | `POST` | `/api/eventos` | Rol **ORGANIZADOR** o **ADMIN** | Crea un evento |
@@ -170,16 +181,18 @@ Respuesta `200`:
 | `user` | USER | Variable `GZ_USER_PASSWORD` |
 | `admin` | USER, ADMIN | Variable `GZ_ADMIN_PASSWORD` |
 | `organizador` | USER, ORGANIZADOR | Variable `GZ_ORGANIZADOR_PASSWORD` |
+| `empresa` | USER, EMPRESA | Variable `GZ_EMPRESA_PASSWORD` (dueña de las marcas de ejemplo) |
 
-- Los 3 usuarios base se crean (o se actualiza su contraseña) en la BD cada vez que arranca la aplicación.
-- Los usuarios que se registran desde `/registro` inician sesión con su **correo** y reciben siempre el rol `USER`.
+- Los 4 usuarios base se crean (o se actualiza su contraseña) en la BD cada vez que arranca la aplicación. Si la variable de un usuario base está vacía, ese usuario **no se crea** (nunca hay cuentas con contraseña vacía).
+- Los usuarios que se registran desde `/registro` inician sesión con su **correo** y reciben el rol `USER`; si eligen **cuenta de empresa**, también `EMPRESA`. Los roles `ORGANIZADOR` y `ADMIN` solo los asigna un administrador.
 - Los mismos usuarios sirven para el sitio web y para la API.
 - Un **ADMIN** puede gestionar usuarios en `/admin/usuarios` (o por la API `/api/admin/usuarios`). Reglas que valida el servidor:
-  - solo se pueden asignar los roles `USER`, `ORGANIZADOR` y `ADMIN` (`USER` siempre se incluye),
+  - solo se pueden asignar los roles `USER`, `ORGANIZADOR`, `EMPRESA` y `ADMIN` (`USER` siempre se incluye),
   - un administrador no puede quitarse su propio rol `ADMIN` ni eliminar su propia cuenta,
   - siempre debe quedar al menos un administrador,
-  - al eliminar un usuario se borran sus comentarios y compartidos; sus fotos y videos quedan a nombre del administrador que lo eliminó.
-- Como los 3 usuarios base se restablecen al arrancar, los cambios de roles o contraseña que se les hagan desde el panel se revierten en el siguiente reinicio.
+  - al eliminar un usuario se borran sus comentarios, compartidos y marcas; sus fotos y videos quedan a nombre del administrador que lo eliminó,
+  - al cambiar la contraseña o los roles de un usuario, sus tokens JWT anteriores dejan de funcionar.
+- Como los usuarios base se restablecen al arrancar, los cambios de roles o contraseña que se les hagan desde el panel se revierten en el siguiente reinicio.
 
 ### Moderación de comentarios
 
@@ -191,6 +204,13 @@ Para evitar comentarios ofensivos o ilegales, cada comentario tiene un estado: *
 - El autor sigue viendo su comentario en revisión o rechazado, con el motivo; el resto de los usuarios no lo ve.
 - Editar un comentario en revisión o rechazado no lo publica automáticamente: vuelve a revisión.
 
+### Empresas y publicidad
+
+- Una **empresa** se registra en `/registro` eligiendo "Empresa". En `/empresa/marcas` gestiona sus marcas: nombre, rubro, mensaje, oferta, **secciones** donde se muestra la publicidad y **eventos** en los que estará presente.
+- Toda marca nueva o editada queda **en revisión** y solo se publica cuando un **ADMIN** la aprueba en `/admin/marcas`. El revisor ve una alerta si el filtro automático detecta lenguaje ofensivo, contenido ilegal o enlaces.
+- Cada empresa solo puede ver y modificar **sus propias marcas** (si intenta acceder a otra, recibe 404). Máximo 10 marcas por empresa y 20 eventos por marca.
+- En el detalle de un evento se muestran primero las marcas **presentes en el evento** y luego las que se anuncian en todos los detalles.
+
 ---
 
 ## 🔐 Medidas de seguridad implementadas
@@ -200,8 +220,9 @@ Para evitar comentarios ofensivos o ilegales, cada comentario tiene un estado: *
 | **HTTPS** | Proxy Apache con certificado SSL; solo se permiten **TLS 1.2 y 1.3**. |
 | Redirección a HTTPS | Todo el tráfico por HTTP (puerto 80) se redirige a HTTPS. |
 | HSTS | El navegador queda obligado a usar siempre HTTPS con el sitio. La cabecera la envía **solo Spring Security** (`max-age=31536000 ; includeSubDomains`); se quitó del proxy porque ZAP detectó cabeceras duplicadas. |
-| **Autenticación JWT** | Tokens firmados con HMAC-SHA256, con emisor y expiración (60 minutos). |
-| Validación del token en cada petición | Un filtro verifica firma, emisor y expiración, y consulta el usuario en la BD. |
+| **Autenticación JWT** | Tokens firmados con HMAC-SHA256, con identificador único (`jti`), emisor y expiración (30 minutos). |
+| Validación del token en cada petición | Un filtro verifica firma, emisor, expiración, que el token no esté revocado y que su versión coincida con la del usuario en la BD. |
+| **Renovación y revocación de tokens** | `/api/auth/renovar` entrega un token nuevo y revoca el anterior (rotación); una sesión dura como máximo 8 horas. `/api/auth/logout` revoca el token y `/api/auth/logout-todas` invalida todos los tokens del usuario. Cambiar la contraseña o los roles también los invalida. Así, un token robado deja de servir en cuanto el dueño lo renueva o cierra sesión. |
 | API sin estado | La API no usa sesión en el servidor (`STATELESS`). |
 | Protección de URLs | Rutas públicas y privadas definidas tanto para el sitio web como para la API. |
 | Control de acceso por roles | `/admin/**` exige `ADMIN`; crear, editar y eliminar eventos exige `ORGANIZADOR` o `ADMIN`. |
@@ -214,7 +235,8 @@ Para evitar comentarios ofensivos o ilegales, cada comentario tiene un estado: *
 | Mínimo privilegio en la BD | La aplicación usa el usuario `gamerzone`, no `root`. |
 | Validación en el servidor | Formularios y APIs se validan con Bean Validation (`@Valid`). |
 | Lista blanca de valores | El avatar y los juegos del perfil se validan contra un catálogo de valores permitidos. |
-| Roles asignados por el servidor | El registro siempre asigna `USER`; el formulario no puede elegir el rol. |
+| Roles asignados por el servidor | El registro asigna `USER` (y `EMPRESA` si se elige cuenta de empresa, validado con lista blanca); el formulario nunca puede pedir `ORGANIZADOR` ni `ADMIN`. |
+| Publicidad con revisión previa | Las marcas de las empresas no se publican hasta que un `ADMIN` las aprueba; cada empresa solo accede a sus propias marcas. |
 | Protección CSRF | Activa en todos los formularios web. En la API no aplica, porque el token viaja en una cabecera y no en una cookie. |
 | Logout seguro | Se hace por `POST`, invalida la sesión y elimina la cookie `JSESSIONID`. |
 | Mensajes de error genéricos | Ni el login web ni el de la API revelan si falló el usuario o la contraseña. |
@@ -282,6 +304,7 @@ src/test/
 | `GZ_USER_PASSWORD` | Contraseña del usuario `user` |
 | `GZ_ADMIN_PASSWORD` | Contraseña del usuario `admin` |
 | `GZ_ORGANIZADOR_PASSWORD` | Contraseña del usuario `organizador` |
+| `GZ_EMPRESA_PASSWORD` | Contraseña del usuario `empresa` |
 | `GZ_JWT_SECRET` | Clave para firmar los JWT (Base64, 32 bytes: `openssl rand -base64 32`) |
 
 ### Conexión a la base de datos
@@ -297,7 +320,7 @@ Las tablas (`usuario`, `usuario_rol`, `usuario_juego`, `evento`, `evento_organiz
 `evento_expositor`) las crea Hibernate a partir de las entidades JPA.
 
 El archivo `db/gamerzone_script.sql` contiene el script de **creación de tablas e inserción de los
-eventos** (generado con `mysqldump`). No incluye usuarios: los 3 usuarios base los crea la aplicación
+eventos** (generado con `mysqldump`). No incluye usuarios: los usuarios base los crea la aplicación
 al arrancar, así no se publican hashes de contraseñas. Para cargarlo en una base vacía:
 
 ```bash
@@ -355,7 +378,9 @@ Cada clase del proyecto tiene su propia clase de test en el mismo paquete (`src/
 Los tests usan H2 en memoria, así que **no necesitan Docker**. Verifican, entre otras cosas, que:
 - las páginas públicas (`/`, `/registro`, `/eventos`) responden sin sesión y las privadas (`/eventos/{id}`, `/perfil`) redirigen al login,
 - un usuario con rol `USER` recibe **403** en `/admin` y un `ADMIN` puede entrar,
-- los 3 usuarios pueden iniciar sesión y una contraseña incorrecta es rechazada,
+- los usuarios base pueden iniciar sesión y una contraseña incorrecta es rechazada,
+- un token renovado reemplaza al anterior, y tras cerrar sesión o cambiar la contraseña el token deja de funcionar,
+- una empresa solo gestiona sus propias marcas, que no se publican hasta que un `ADMIN` las aprueba,
 - el registro crea un usuario y rechaza contraseñas débiles y solicitudes sin token CSRF,
 - el login de la API devuelve un token JWT válido y rechaza credenciales incorrectas,
 - `GET /api/eventos` es público y `GET /api/eventos/{id}` exige token (**401** sin token o con un token inválido),
@@ -370,7 +395,7 @@ Los tests usan H2 en memoria, así que **no necesitan Docker**. Verifican, entre
 
 | Imagen | Contenido |
 |---|---|
-| `bequian/gamerzone:2.4` | Aplicación Spring Boot (compilada en dos etapas, se ejecuta sin root) |
+| `bequian/gamerzone:3.0` | Aplicación Spring Boot (compilada en dos etapas, se ejecuta sin root) |
 | `bequian/gamerzone-db:1.0` | MySQL 8.4 con configuración UTF-8 |
 | `bequian/gamerzone-proxy:1.2` | Apache con HTTPS y proxy inverso (sin HSTS duplicado) |
 
@@ -407,6 +432,7 @@ docker compose push
    GZ_USER_PASSWORD='...'
    GZ_ADMIN_PASSWORD='...'
    GZ_ORGANIZADOR_PASSWORD='...'
+   GZ_EMPRESA_PASSWORD='...'
    GZ_JWT_SECRET='$(openssl rand -base64 32)'
    EOF
    chmod 600 .env

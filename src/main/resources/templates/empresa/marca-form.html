@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${marcaId == null} ? 'GamerZone - Nueva marca' : 'GamerZone - Editar marca'">GamerZone - Marca</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+
+    <header th:replace="~{fragments/comunes :: navbar}"></header>
+
+    <main class="seccion">
+        <div class="contenedor">
+
+            <div class="admin-encabezado">
+                <span class="card-etiqueta">Cuenta de empresa</span>
+                <h1 th:text="${marcaId == null} ? 'Nueva marca' : 'Editar marca'">Marca</h1>
+                <p class="texto-suave">Al guardar, la marca queda en revisión hasta que un administrador la apruebe.</p>
+            </div>
+
+            <div class="alerta alerta-error" role="alert" th:if="${error}" th:text="${error}">Error</div>
+
+            <div class="panel">
+                <form method="post" th:object="${marca}" novalidate
+                      th:action="${marcaId == null} ? @{/empresa/marcas/nueva} : @{/empresa/marcas/{id}/editar(id=${marcaId})}">
+
+                    <div class="campo">
+                        <label for="nombre">Nombre de la marca</label>
+                        <input type="text" id="nombre" th:field="*{nombre}" maxlength="60" required>
+                    </div>
+
+                    <div class="campo">
+                        <label for="rubro">Rubro</label>
+                        <input type="text" id="rubro" th:field="*{rubro}" maxlength="40" required
+                               placeholder="Por ejemplo: Periféricos">
+                    </div>
+
+                    <div class="campo">
+                        <label for="mensaje">Mensaje publicitario</label>
+                        <textarea id="mensaje" th:field="*{mensaje}" maxlength="200" rows="3" required></textarea>
+                        <span class="campo-ayuda">Máximo 200 caracteres. No se permiten enlaces externos.</span>
+                    </div>
+
+                    <div class="campo">
+                        <label for="oferta">Oferta (opcional)</label>
+                        <input type="text" id="oferta" th:field="*{oferta}" maxlength="80"
+                               placeholder="Por ejemplo: 10% dcto. para la comunidad GamerZone">
+                    </div>
+
+                    <fieldset class="grupo">
+                        <legend>¿Dónde quieres mostrar tu publicidad?</legend>
+                        <div class="chips">
+                            <label class="chip" th:each="s : ${secciones}">
+                                <input type="checkbox" th:field="*{secciones}" th:value="${s.name()}">
+                                <span th:text="${s.etiqueta}">Inicio</span>
+                            </label>
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="grupo">
+                        <legend>Eventos en los que estarás presente</legend>
+                        <div class="chips">
+                            <label class="chip" th:each="e : ${eventos}">
+                                <input type="checkbox" th:field="*{eventos}" th:value="${e.id}">
+                                <span th:text="|${e.titulo} (${#temporals.format(e.fecha, 'dd/MM')})|">Evento</span>
+                            </label>
+                        </div>
+                        <span class="campo-ayuda">Tu marca aparecerá como "Presente en el evento" en el detalle de cada uno.</span>
+                    </fieldset>
+
+                    <button type="submit" class="btn btn-primario">Guardar y enviar a revisión</button>
+                    <a class="btn btn-secundario" th:href="@{/empresa/marcas}">Cancelar</a>
+                </form>
+            </div>
+
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/comunes :: footer}"></footer>
+
+</body>
+</html>

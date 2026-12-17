@@ -18,7 +18,9 @@ import com.bequian.gamerzone.api.dto.ComentariosResponse;
 import com.bequian.gamerzone.model.Evento;
 import com.bequian.gamerzone.service.ComentarioService;
 import com.bequian.gamerzone.service.CompartirService;
+import com.bequian.gamerzone.model.SeccionPublicidad;
 import com.bequian.gamerzone.service.EventoService;
+import com.bequian.gamerzone.service.MarcaService;
 import com.bequian.gamerzone.service.MultimediaService;
 
 @Controller
@@ -29,13 +31,16 @@ public class EventoController {
     private final ComentarioService comentarioService;
     private final MultimediaService multimediaService;
     private final CompartirService compartirService;
+    private final MarcaService marcaService;
 
     public EventoController(EventoService eventoService, ComentarioService comentarioService,
-                            MultimediaService multimediaService, CompartirService compartirService) {
+                            MultimediaService multimediaService, CompartirService compartirService,
+                            MarcaService marcaService) {
         this.eventoService = eventoService;
         this.comentarioService = comentarioService;
         this.multimediaService = multimediaService;
         this.compartirService = compartirService;
+        this.marcaService = marcaService;
     }
 
     @GetMapping
@@ -55,6 +60,7 @@ public class EventoController {
         model.addAttribute("eventos", eventoService.buscar(categoria, ubicacion, desde, hasta));
         model.addAttribute("categorias", eventoService.categorias());
         model.addAttribute("ubicaciones", eventoService.ubicaciones());
+        model.addAttribute("marcas", marcaService.publicadasEn(SeccionPublicidad.EVENTOS));
 
         // Se devuelven los filtros para que el formulario los mantenga seleccionados
         model.addAttribute("categoriaSel", categoria);
@@ -76,6 +82,7 @@ public class EventoController {
                 .path("/eventos/{id}").buildAndExpand(id).toUriString();
 
         model.addAttribute("evento", evento);
+        model.addAttribute("marcas", marcaService.paraEvento(id));
         model.addAttribute("comentarios", comentarios);
         model.addAttribute("estrellasPromedio",
                 comentarios.promedio() == null ? 0 : (int) Math.round(comentarios.promedio()));

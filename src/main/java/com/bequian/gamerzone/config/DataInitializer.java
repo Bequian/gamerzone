@@ -2,8 +2,14 @@ package com.bequian.gamerzone.config;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
@@ -12,21 +18,28 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.bequian.gamerzone.model.Evento;
+import com.bequian.gamerzone.model.Marca;
+import com.bequian.gamerzone.model.SeccionPublicidad;
 import com.bequian.gamerzone.model.ServiciosEvento;
 import com.bequian.gamerzone.model.Usuario;
 import com.bequian.gamerzone.repository.EventoRepository;
+import com.bequian.gamerzone.repository.MarcaRepository;
 import com.bequian.gamerzone.repository.UsuarioRepository;
 
 /**
  * Se ejecuta una vez al arrancar la aplicación:
- * - Crea (o actualiza) los 3 usuarios base con las contraseñas de las variables de entorno.
+ * - Crea (o actualiza) los 4 usuarios base con las contraseñas de las variables de entorno.
  * - Si la tabla de eventos está vacía, carga los eventos de ejemplo.
+ * - Si no hay marcas, carga las marcas de ejemplo de la empresa base (ya aprobadas).
  */
 @Component
 public class DataInitializer implements CommandLineRunner {
 
+    private static final Logger LOG = LoggerFactory.getLogger(DataInitializer.class);
+
     private final UsuarioRepository usuarioRepository;
     private final EventoRepository eventoRepository;
+    private final MarcaRepository marcaRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Value("${gamerzone.user.password}")
@@ -38,11 +51,16 @@ public class DataInitializer implements CommandLineRunner {
     @Value("${gamerzone.organizador.password}")
     private String organizadorPassword;
 
+    @Value("${gamerzone.empresa.password}")
+    private String empresaPassword;
+
     public DataInitializer(UsuarioRepository usuarioRepository,
                            EventoRepository eventoRepository,
+                           MarcaRepository marcaRepository,
                            PasswordEncoder passwordEncoder) {
         this.usuarioRepository = usuarioRepository;
         this.eventoRepository = eventoRepository;
+        this.marcaRepository = marcaRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -52,20 +70,61 @@ public class DataInitializer implements CommandLineRunner {
         crearOActualizarUsuario("user", userPassword, "Usuario de prueba", Set.of("USER"));
         crearOActualizarUsuario("admin", adminPassword, "Administrador", Set.of("USER", "ADMIN"));
         crearOActualizarUsuario("organizador", organizadorPassword, "Organizador", Set.of("USER", "ORGANIZADOR"));
+        Optional<Usuario> empresa = crearOActualizarUsuario("empresa", empresaPassword, "Marcas Asociadas GZ",
+                Set.of("USER", "EMPRESA"));
 
         if (eventoRepository.count() == 0) {
             eventoRepository.saveAll(eventosDeEjemplo());
         }
+        if (marcaRepository.count() == 0 && empresa.isPresent()) {
+            marcaRepository.saveAll(marcasDeEjemplo(empresa.get()));
+        }
     }
 
-    // Si el usuario ya existe, se actualiza su contraseña: la variable de entorno siempre manda
-    private void crearOActualizarUsuario(String username, String password, String nombre, Set<String> roles) {
+    // Si el usuario ya existe, se actualiza su contraseña: la variable de entorno siempre manda.
+    // Sin contraseña (variable vacía o no definida) el usuario NO se crea: nunca una cuenta con clave vacía
+    private Optional<Usuario> crearOActualizarUsuario(String username, String password, String nombre,
+                                                      Set<String> roles) {
+        if (password == null || password.isBlank()) {
+            LOG.warn("No se definió la contraseña del usuario base '{}': no se crea ni se actualiza", username);
+            return Optional.empty();
+        }
         String hash = passwordEncoder.encode(password);
         Usuario usuario = usuarioRepository.findByUsername(username)
                 .orElseGet(() -> new Usuario(username, hash, nombre, roles));
         usuario.setPassword(hash);
         usuario.setRoles(roles);
-        usuarioRepository.save(usuario);
+        return Optional.of(usuarioRepository.save(usuario));
+    }
+
+    // Marcas de ejemplo de la empresa base, ya aprobadas. Se asocian a eventos de ejemplo por su título
+    private List<Marca> marcasDeEjemplo(Usuario empresa) {
+        Set<Long> lanParty = idsDeEventos("LAN Party Santiago", "Torneo Valorant 5v5");
+        Set<Long> retro = idsDeEventos("Feria Retro Gaming");
+        List<Marca> marcas = List.of(
+            new Marca(empresa, "HexaGear", "Periféricos",
+                "Teclados mecánicos y mouses de precisión para competir.", "15% dcto. con código GZ15",
+                EnumSet.of(SeccionPublicidad.INICIO, SeccionPublicidad.EVENTOS), lanParty),
+            new Marca(empresa, "PixelFuel", "Bebidas energéticas",
+                "La energía oficial de las LAN Party GamerZone.", "2x1 en eventos presenciales",
+                EnumSet.of(SeccionPublicidad.INICIO, SeccionPublicidad.DETALLE_EVENTO), lanParty),
+            new Marca(empresa, "NovaNet", "Internet fibra",
+                "Fibra óptica con baja latencia para que nunca pierdas una partida.", "3 meses a mitad de precio",
+                EnumSet.of(SeccionPublicidad.INICIO), Set.of()),
+            new Marca(empresa, "Arcadia", "Sillas gamer",
+                "Comodidad para maratones de juego de muchas horas.", "Despacho gratis a todo Chile",
+                EnumSet.of(SeccionPublicidad.INICIO, SeccionPublicidad.EVENTOS), retro));
+        marcas.forEach(Marca::aprobar);
+        return marcas;
+    }
+
+    private Set<Long> idsDeEventos(String... titulos) {
+        Set<String> buscados = Set.of(titulos);
+        Set<Long> ids = new HashSet<>();
+        eventoRepository.findAll().stream()
+                .filter(e -> buscados.contains(e.getTitulo()))
+                .forEach(e -> ids.add(e.getId()));
+        return ids;
     }
 
     private List<Evento> eventosDeEjemplo() {

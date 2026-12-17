@@ -34,11 +34,17 @@ public class UsuarioService {
             return false;
         }
 
+        // El servidor decide los roles: USER siempre y EMPRESA solo si eligió una cuenta de empresa.
+        // Nunca se aceptan roles enviados por el formulario (ADMIN u ORGANIZADOR los asigna un administrador)
+        Set<String> roles = form.esEmpresa()
+                ? Set.of(GestionUsuarioService.ROL_USER, GestionUsuarioService.ROL_EMPRESA)
+                : Set.of(GestionUsuarioService.ROL_USER);
+
         Usuario nuevo = new Usuario(
                 correo,
                 passwordEncoder.encode(form.getPassword()),
                 form.getNombre().trim(),
-                Set.of("USER"));   // El rol lo decide el servidor, nunca el formulario
+                roles);
 
         usuarioRepository.save(nuevo);
         return true;

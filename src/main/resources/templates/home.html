@@ -85,7 +85,7 @@
                         <h3 class="marca-nombre" th:text="${marca.nombre}">Marca</h3>
                         <span class="marca-rubro" th:text="${marca.rubro}">Rubro</span>
                         <p th:text="${marca.mensaje}">Mensaje publicitario.</p>
-                        <span class="marca-oferta" th:text="${marca.oferta}">Oferta</span>
+                        <span class="marca-oferta" th:if="${marca.oferta}" th:text="${marca.oferta}">Oferta</span>
                     </article>
                 </div>
             </div>

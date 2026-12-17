@@ -93,7 +93,7 @@ class UsuarioAdminControllerTest {
         mockMvc.perform(get(RUTA + "/nuevo").with(ADMIN))
                 .andExpect(status().isOk())
                 .andExpect(view().name("admin/usuario-form"))
-                .andExpect(model().attribute("rolesDisponibles", Matchers.contains("USER", "ORGANIZADOR", "ADMIN")));
+                .andExpect(model().attribute("rolesDisponibles", Matchers.contains("USER", "ORGANIZADOR", "EMPRESA", "ADMIN")));
     }
 
     @Test

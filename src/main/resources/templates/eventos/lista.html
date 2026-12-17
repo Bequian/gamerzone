@@ -70,6 +70,20 @@
             <p class="vacio" th:if="${#lists.isEmpty(eventos)}">
                 No hay eventos que coincidan con tu búsqueda.
             </p>
+
+            <!-- ===== Publicidad de las marcas que eligieron esta sección ===== -->
+            <section class="seccion-marcas" th:unless="${#lists.isEmpty(marcas)}" aria-label="Publicidad">
+                <h2 class="seccion-titulo">Marcas asociadas</h2>
+                <div class="grid-marcas">
+                    <article class="marca" th:each="marca : ${marcas}">
+                        <span class="marca-publicidad">Publicidad</span>
+                        <h3 class="marca-nombre" th:text="${marca.nombre}">Marca</h3>
+                        <span class="marca-rubro" th:text="${marca.rubro}">Rubro</span>
+                        <p th:text="${marca.mensaje}">Mensaje</p>
+                        <span class="marca-oferta" th:if="${marca.oferta}" th:text="${marca.oferta}">Oferta</span>
+                    </article>
+                </div>
+            </section>
         </div>
     </main>
 

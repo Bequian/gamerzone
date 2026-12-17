@@ -1,5 +1,7 @@
 package com.bequian.gamerzone.security;
 
+import java.util.Set;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -17,6 +19,9 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity   // activa @PreAuthorize en los controladores
@@ -30,7 +35,8 @@ public class WebSecurityConfig {
     @Order(1)
     public SecurityFilterChain apiSecurityFilterChain(HttpSecurity http,
                                                       JwtService jwtService,
-                                                      UserDetailsService userDetailsService) throws Exception {
+                                                      UserDetailsService userDetailsService,
+                                                      ControlSesionesJwt controlSesiones) throws Exception {
         http
             .securityMatcher("/api/**")
             .authorizeHttpRequests(requests -> requests
@@ -46,17 +52,22 @@ public class WebSecurityConfig {
                     .hasAnyRole("ORGANIZADOR", "ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/eventos/*/fotos/*", "/api/eventos/*/videos/*")
                     .hasAnyRole("ORGANIZADOR", "ADMIN")
-                // Gestión de usuarios: solo ADMIN
+                // Publicidad aprobada: pública. Gestión de marcas propias: solo EMPRESA
+                .requestMatchers(HttpMethod.GET, "/api/marcas").permitAll()
+                .requestMatchers("/api/empresa/**").hasRole("EMPRESA")
+                // Gestión de usuarios, moderación y revisión de marcas: solo ADMIN
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                // Renovar el token y cerrar sesión: cualquier usuario con token vigente (regla anyRequest)
                 // Comentarios, valoraciones y compartir: cualquier usuario con token (regla anyRequest)
                 // Cualquier otra API (por ejemplo el detalle de un evento) requiere un token válido
                 .anyRequest().authenticated()
             )
             // Sin sesión en el servidor: cada petición debe traer su token
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            // CSRF desactivado SOLO en la API: el token viaja en una cabecera que el navegador
-            // no envía automáticamente (a diferencia de una cookie), por lo que CSRF no aplica
-            .csrf(csrf -> csrf.disable())
+            // CSRF activo también en la API. Un ataque CSRF necesita credenciales que el navegador envíe solo
+            // (cookies); la API se autentica con el JWT de la cabecera Authorization, que el navegador nunca
+            // agrega por su cuenta. Por eso el token CSRF se exige a toda petición que modifica datos y llega con cookies
+            .csrf(csrf -> csrf.requireCsrfProtectionMatcher(WebSecurityConfig::requiereTokenCsrfEnApi))
             .formLogin(form -> form.disable())
             .httpBasic(basic -> basic.disable())
             // Respuestas JSON en vez de redirigir a la página de login
@@ -67,7 +78,7 @@ public class WebSecurityConfig {
                     escribirError(response, 403, "No tienes permisos para esta operación"))
             )
             // El filtro JWT se ejecuta antes del filtro estándar de usuario y contraseña
-            .addFilterBefore(new JwtAuthenticationFilter(jwtService, userDetailsService),
+            .addFilterBefore(new JwtAuthenticationFilter(jwtService, userDetailsService, controlSesiones),
                              UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
@@ -89,6 +100,8 @@ public class WebSecurityConfig {
                 .requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.ico").permitAll()
                 // Zona administración: rol ADMIN
                 .requestMatchers("/admin/**").hasRole("ADMIN")
+                // Gestión de marcas y publicidad: rol EMPRESA
+                .requestMatchers("/empresa/**").hasRole("EMPRESA")
                 // Agregar o eliminar fotos y videos de un evento: solo ORGANIZADOR o ADMIN
                 .requestMatchers(HttpMethod.POST, "/eventos/*/fotos", "/eventos/*/videos",
                                  "/eventos/*/fotos/*/eliminar", "/eventos/*/videos/*/eliminar")
@@ -124,6 +137,15 @@ public class WebSecurityConfig {
             );
 
         return http.build();
+    }
+
+    /** Métodos que no modifican datos: nunca requieren token CSRF (igual que la regla por defecto de Spring). */
+    private static final Set<String> METODOS_SEGUROS = Set.of("GET", "HEAD", "OPTIONS", "TRACE");
+
+    /** En la API se exige token CSRF si la petición modifica datos y el navegador adjuntó cookies. */
+    static boolean requiereTokenCsrfEnApi(HttpServletRequest request) {
+        Cookie[] cookies = request.getCookies();
+        return !METODOS_SEGUROS.contains(request.getMethod()) && cookies != null && cookies.length > 0;
     }
 
     // Lo usa AuthController para verificar usuario y contraseña contra la BD

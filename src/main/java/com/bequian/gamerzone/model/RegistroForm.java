@@ -27,6 +27,18 @@ public class RegistroForm {
     @NotBlank(message = "Confirma tu contraseña")
     private String confirmarPassword;
 
+    // Tipo de cuenta: jugador (por defecto) o empresa que publica marcas. Lista blanca
+    @NotBlank(message = "Elige el tipo de cuenta")
+    @Pattern(regexp = TIPO_JUGADOR + "|" + TIPO_EMPRESA, message = "Tipo de cuenta no válido")
+    private String tipoCuenta = TIPO_JUGADOR;
+
+    public static final String TIPO_JUGADOR = "JUGADOR";
+    public static final String TIPO_EMPRESA = "EMPRESA";
+
+    public boolean esEmpresa() {
+        return TIPO_EMPRESA.equals(tipoCuenta);
+    }
+
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }
 
@@ -38,4 +50,7 @@ public class RegistroForm {
 
     public String getConfirmarPassword() { return confirmarPassword; }
     public void setConfirmarPassword(String confirmarPassword) { this.confirmarPassword = confirmarPassword; }
+
+    public String getTipoCuenta() { return tipoCuenta; }
+    public void setTipoCuenta(String tipoCuenta) { this.tipoCuenta = tipoCuenta; }
 }

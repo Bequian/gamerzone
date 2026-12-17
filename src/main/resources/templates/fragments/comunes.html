@@ -20,6 +20,7 @@
                     <!-- /eventos es privada: si no hay sesión, Spring Security redirige al login -->
                     <li><a th:href="@{/eventos}">Eventos</a></li>
                     <li sec:authorize="isAuthenticated()"><a th:href="@{/perfil}">Mi perfil</a></li>
+                    <li sec:authorize="hasRole('EMPRESA')"><a th:href="@{/empresa/marcas}">Mis marcas</a></li>
                     <!-- Ocultar el enlace es solo comodidad visual, NO es seguridad -->
                     <li sec:authorize="hasRole('ADMIN')"><a th:href="@{/admin}">Panel admin</a></li>
                 </ul>

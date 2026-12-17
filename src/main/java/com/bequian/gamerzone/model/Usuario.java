@@ -5,6 +5,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import org.hibernate.annotations.ColumnDefault;
+
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -59,6 +61,11 @@ public class Usuario {
     private boolean notifNuevosEventos = true;
     private boolean notifRecordatorios = false;
 
+    // Versión de los tokens JWT del usuario: al cambiarla, todos los tokens emitidos antes dejan de ser válidos
+    @ColumnDefault("0")
+    @Column(nullable = false)
+    private int versionToken = 0;
+
     protected Usuario() {
     }
 
@@ -90,6 +97,11 @@ public class Usuario {
     public String getPassword() { return password; }
     public String getNombre() { return nombre; }
     public Set<String> getRoles() { return roles; }
+
+    public int getVersionToken() { return versionToken; }
+
+    // Cierra todas las sesiones de la API: se usa al cambiar contraseña o roles, o al pedir "cerrar todas"
+    public void invalidarTokens() { this.versionToken++; }
 
     public void setPassword(String passwordHash) { this.password = passwordHash; }
 

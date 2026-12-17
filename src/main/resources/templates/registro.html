@@ -45,6 +45,22 @@
                     <span class="campo-error" th:if="${#fields.hasErrors('confirmarPassword')}" th:errors="*{confirmarPassword}">Error</span>
                 </div>
 
+                <fieldset class="grupo">
+                    <legend>Tipo de cuenta</legend>
+                    <div class="chips">
+                        <label class="chip">
+                            <input type="radio" th:field="*{tipoCuenta}" value="JUGADOR">
+                            <span>Jugador</span>
+                        </label>
+                        <label class="chip">
+                            <input type="radio" th:field="*{tipoCuenta}" value="EMPRESA">
+                            <span>Empresa</span>
+                        </label>
+                    </div>
+                    <span class="campo-ayuda">Las empresas publican la publicidad de sus marcas, previa revisión de un administrador.</span>
+                    <span class="campo-error" th:if="${#fields.hasErrors('tipoCuenta')}" th:errors="*{tipoCuenta}">Error</span>
+                </fieldset>
+
                 <button type="submit" class="btn btn-primario btn-bloque">Crear cuenta</button>
             </form>
 

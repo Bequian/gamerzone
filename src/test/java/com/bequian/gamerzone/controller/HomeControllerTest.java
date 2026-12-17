@@ -12,6 +12,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.bequian.gamerzone.model.EstadoMarca;
+
 @SpringBootTest
 @AutoConfigureMockMvc
 class HomeControllerTest {
@@ -28,5 +30,13 @@ class HomeControllerTest {
                     .andExpect(model().attribute("marcas", Matchers.hasSize(4)))
                     .andExpect(model().attributeExists("destacados", "proximos"));
         }
+    }
+
+    @Test
+    void enElInicioSoloAparecenMarcasAprobadasDeEsaSeccion() throws Exception {
+        mockMvc.perform(get("/"))
+                .andExpect(model().attribute("marcas", Matchers.everyItem(
+                        Matchers.hasProperty("estado", Matchers.is(EstadoMarca.APROBADA)))))
+                .andExpect(model().attribute("marcas", Matchers.hasItem(Matchers.hasProperty("nombre", Matchers.is("NovaNet")))));
     }
 }

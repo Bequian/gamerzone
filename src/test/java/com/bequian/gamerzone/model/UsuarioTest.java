@@ -39,4 +39,13 @@ class UsuarioTest {
         usuario.actualizarPerfil(new Perfil(null, "control", List.of(), true, true, false));
         assertThat(usuario.getPerfil().gamertag()).isEmpty();
     }
+
+    @Test
+    void invalidarTokensAumentaLaVersion() {
+        Usuario usuario = new Usuario("ana@test.cl", "hash", "Ana", Set.of("USER"));
+        assertThat(usuario.getVersionToken()).isZero();
+        usuario.invalidarTokens();
+        usuario.invalidarTokens();
+        assertThat(usuario.getVersionToken()).isEqualTo(2);
+    }
 }

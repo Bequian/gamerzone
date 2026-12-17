@@ -62,4 +62,15 @@ class UsuarioServiceTest {
 
         assertThat(servicio.obtenerPerfil(correo)).isEqualTo(perfil);
     }
+
+    @Test
+    void unaCuentaDeEmpresaRecibeElRolEmpresa() {
+        String correo = DatosPrueba.correoUnico("empresa-registro");
+        RegistroForm f = form(correo);
+        f.setTipoCuenta(RegistroForm.TIPO_EMPRESA);
+
+        assertThat(servicio.registrar(f)).isTrue();
+        assertThat(usuarioRepository.findByUsername(correo).orElseThrow().getRoles())
+                .containsExactlyInAnyOrder("USER", "EMPRESA");
+    }
 }

@@ -40,6 +40,11 @@
                     <a class="card-link" th:href="@{/admin/comentarios}">Moderar comentarios →</a>
                 </div>
                 <div class="stat">
+                    <span class="stat-valor" th:text="${marcasPorRevisar}">0</span>
+                    <span class="stat-label">Marcas por aprobar</span>
+                    <a class="card-link" th:href="@{/admin/marcas}">Revisar publicidad →</a>
+                </div>
+                <div class="stat">
                     <span class="stat-valor" sec:authentication="name">admin</span>
                     <span class="stat-label">Sesión actual</span>
                 </div>

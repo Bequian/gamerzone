@@ -33,4 +33,19 @@ class RegistroFormTest {
                 .extracting(v -> v.getPropertyPath().toString())
                 .containsExactlyInAnyOrder("correo", "password");
     }
+
+    @Test
+    void elTipoDeCuentaEsJugadorPorDefectoYSoloAceptaLaListaBlanca() {
+        RegistroForm f = form("Ana", "ana@test.cl", "Clave1234");
+        assertThat(f.getTipoCuenta()).isEqualTo(RegistroForm.TIPO_JUGADOR);
+        assertThat(f.esEmpresa()).isFalse();
+
+        f.setTipoCuenta(RegistroForm.TIPO_EMPRESA);
+        assertThat(f.esEmpresa()).isTrue();
+        assertThat(VALIDADOR.validate(f)).isEmpty();
+
+        f.setTipoCuenta("ADMIN");
+        assertThat(VALIDADOR.validate(f)).extracting(v -> v.getPropertyPath().toString())
+                .containsExactly("tipoCuenta");
+    }
 }

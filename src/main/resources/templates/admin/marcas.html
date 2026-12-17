@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GamerZone - Revisión de publicidad</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+
+    <header th:replace="~{fragments/comunes :: navbar}"></header>
+
+    <main class="seccion">
+        <div class="contenedor">
+
+            <div class="admin-encabezado">
+                <span class="card-etiqueta">Zona restringida</span>
+                <h1>Revisión de publicidad</h1>
+                <p class="texto-suave">
+                    Las marcas de las empresas se publican solo después de ser aprobadas. Al editar una marca,
+                    vuelve a revisión.
+                </p>
+                <a class="btn btn-secundario" th:href="@{/admin}">← Volver al panel</a>
+            </div>
+
+            <div class="alerta alerta-exito" role="status" th:if="${mensaje}" th:text="${mensaje}">Listo</div>
+            <div class="alerta alerta-error" role="alert" th:if="${error}" th:text="${error}">Error</div>
+
+            <nav class="pestanas" aria-label="Filtrar marcas">
+                <a th:href="@{/admin/marcas(estado='PENDIENTE')}" th:classappend="${filtro == 'PENDIENTE'} ? 'activa'"
+                   th:text="|En revisión (${resumen['PENDIENTE']})|">En revisión</a>
+                <a th:href="@{/admin/marcas(estado='APROBADA')}" th:classappend="${filtro == 'APROBADA'} ? 'activa'"
+                   th:text="|Aprobadas (${resumen['APROBADA']})|">Aprobadas</a>
+                <a th:href="@{/admin/marcas(estado='RECHAZADA')}" th:classappend="${filtro == 'RECHAZADA'} ? 'activa'"
+                   th:text="|Rechazadas (${resumen['RECHAZADA']})|">Rechazadas</a>
+                <a th:href="@{/admin/marcas(estado='TODAS')}" th:classappend="${filtro == 'TODAS'} ? 'activa'">Todas</a>
+            </nav>
+
+            <p class="texto-suave" th:if="${#lists.isEmpty(marcas)}">No hay marcas en esta sección.</p>
+
+            <ul class="moderacion-lista" th:unless="${#lists.isEmpty(marcas)}">
+                <li class="panel moderacion-item" th:each="m : ${marcas}">
+                    <div class="comentario-cabecera">
+                        <strong th:text="${m.nombre}">Marca</strong>
+                        <span class="texto-suave" th:text="|${m.rubro} · ${m.empresa.nombre}|">Rubro · Empresa</span>
+                        <span class="badge" th:classappend="${m.estado.name() == 'PENDIENTE'} ? 'badge-revision' : (${m.estado.name() == 'RECHAZADA'} ? 'badge-rechazado' : '')"
+                              th:text="${m.estado.name() == 'PENDIENTE'} ? 'En revisión' : (${m.estado.name() == 'RECHAZADA'} ? 'Rechazada' : 'Aprobada')">Estado</span>
+                    </div>
+                    <!-- th:text escapa el contenido: se muestra como texto (sin XSS) -->
+                    <p class="moderacion-texto" th:text="${m.mensaje}">Mensaje</p>
+                    <p class="campo-ayuda" th:if="${m.oferta}" th:text="|Oferta: ${m.oferta}|">Oferta</p>
+                    <p class="campo-ayuda">
+                        Secciones:
+                        <span class="chip-lectura" th:each="s : ${m.secciones}" th:text="${s.etiqueta}">Inicio</span>
+                        · Eventos: <span th:text="${#sets.size(m.eventos)}">0</span>
+                    </p>
+                    <p class="campo-ayuda alerta-filtro" th:if="${alertas[m.id]}" th:text="|⚠ Filtro automático: ${alertas[m.id]}|">Alerta</p>
+                    <p class="campo-ayuda" th:if="${m.motivoRechazo}" th:text="|Motivo del rechazo: ${m.motivoRechazo}|">Motivo</p>
+
+                    <div class="moderacion-acciones">
+                        <form method="post" th:action="@{/admin/marcas/{id}/aprobar(id=${m.id})}"
+                              th:if="${m.estado.name() != 'APROBADA'}">
+                            <input type="hidden" name="estado" th:value="${filtro}">
+                            <button type="submit" class="btn btn-primario">Aprobar y publicar</button>
+                        </form>
+                        <form method="post" class="form-rechazo" th:action="@{/admin/marcas/{id}/rechazar(id=${m.id})}"
+                              th:if="${m.estado.name() != 'RECHAZADA'}">
+                            <input type="hidden" name="estado" th:value="${filtro}">
+                            <!-- El campo va dentro de su etiqueta: queda asociado sin depender de un id dinámico -->
+                            <label class="etiqueta-en-linea">
+                                <span class="visualmente-oculto">Motivo del rechazo</span>
+                                <input type="text" name="motivo" maxlength="200"
+                                       placeholder="Motivo del rechazo (opcional)">
+                            </label>
+                            <button type="submit" class="btn btn-secundario">Rechazar</button>
+                        </form>
+                        <form method="post" th:action="@{/admin/marcas/{id}/eliminar(id=${m.id})}">
+                            <input type="hidden" name="estado" th:value="${filtro}">
+                            <button type="submit" class="btn-texto-peligro">Eliminar</button>
+                        </form>
+                    </div>
+                </li>
+            </ul>
+
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/comunes :: footer}"></footer>
+
+</body>
+</html>

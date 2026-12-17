@@ -9,6 +9,7 @@ import org.springframework.util.StringUtils;
 
 import com.bequian.gamerzone.model.Evento;
 import com.bequian.gamerzone.repository.EventoRepository;
+import com.bequian.gamerzone.repository.MarcaRepository;
 
 import org.springframework.transaction.annotation.Transactional;
 import com.bequian.gamerzone.api.dto.EventoRequest;
@@ -25,15 +26,17 @@ public class EventoService {
     private final FotoEventoRepository fotoRepository;
     private final VideoEventoRepository videoRepository;
     private final CompartidoRepository compartidoRepository;
+    private final MarcaRepository marcaRepository;
 
     public EventoService(EventoRepository eventoRepository, ComentarioRepository comentarioRepository,
                          FotoEventoRepository fotoRepository, VideoEventoRepository videoRepository,
-                         CompartidoRepository compartidoRepository) {
+                         CompartidoRepository compartidoRepository, MarcaRepository marcaRepository) {
         this.eventoRepository = eventoRepository;
         this.comentarioRepository = comentarioRepository;
         this.fotoRepository = fotoRepository;
         this.videoRepository = videoRepository;
         this.compartidoRepository = compartidoRepository;
+        this.marcaRepository = marcaRepository;
     }
 
     public List<Evento> listarTodos() {
@@ -105,6 +108,7 @@ public class EventoService {
         fotoRepository.deleteByEvento(id);
         videoRepository.deleteByEvento(id);
         compartidoRepository.deleteByEvento(id);
+        marcaRepository.quitarEvento(id);
         eventoRepository.deleteById(id);
         return true;
     }

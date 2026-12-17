@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GamerZone - Mis marcas</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+
+    <header th:replace="~{fragments/comunes :: navbar}"></header>
+
+    <main class="seccion">
+        <div class="contenedor">
+
+            <div class="admin-encabezado">
+                <span class="card-etiqueta">Cuenta de empresa</span>
+                <h1>Mis marcas</h1>
+                <p class="texto-suave">
+                    Publica la publicidad de tus marcas, elige en qué secciones del sitio se muestra y en qué eventos
+                    estarás presente. Cada marca nueva o editada pasa por la revisión de un administrador antes de publicarse.
+                </p>
+                <a class="btn btn-primario" th:href="@{/empresa/marcas/nueva}"
+                   th:if="${#lists.size(marcas) < maximo}">+ Nueva marca</a>
+                <span class="campo-ayuda" th:unless="${#lists.size(marcas) < maximo}"
+                      th:text="|Alcanzaste el máximo de ${maximo} marcas.|">Máximo alcanzado</span>
+            </div>
+
+            <div class="alerta alerta-exito" role="status" th:if="${mensaje}" th:text="${mensaje}">Listo</div>
+
+            <p class="texto-suave" th:if="${#lists.isEmpty(marcas)}">Aún no registras marcas.</p>
+
+            <div class="tabla-contenedor" th:unless="${#lists.isEmpty(marcas)}">
+                <table class="tabla">
+                    <thead>
+                        <tr>
+                            <th scope="col">Marca</th>
+                            <th scope="col">Secciones</th>
+                            <th scope="col">Eventos</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="m : ${marcas}">
+                            <td>
+                                <strong th:text="${m.nombre}">Marca</strong><br>
+                                <span class="texto-suave" th:text="${m.rubro}">Rubro</span>
+                            </td>
+                            <td>
+                                <span class="chip-lectura" th:each="s : ${m.secciones}" th:text="${s.etiqueta}">Inicio</span>
+                            </td>
+                            <td th:text="${#sets.size(m.eventos)}">0</td>
+                            <td>
+                                <span class="badge" th:classappend="${m.estado.name() == 'PENDIENTE'} ? 'badge-revision' : (${m.estado.name() == 'RECHAZADA'} ? 'badge-rechazado' : '')"
+                                      th:text="${m.estado.name() == 'PENDIENTE'} ? 'En revisión' : (${m.estado.name() == 'RECHAZADA'} ? 'Rechazada' : 'Publicada')">Estado</span>
+                                <p class="campo-ayuda" th:if="${m.motivoRechazo}" th:text="|Motivo: ${m.motivoRechazo}|">Motivo</p>
+                            </td>
+                            <td class="acciones">
+                                <a class="btn btn-secundario" th:href="@{/empresa/marcas/{id}/editar(id=${m.id})}">Editar</a>
+                                <form method="post" th:action="@{/empresa/marcas/{id}/eliminar(id=${m.id})}">
+                                    <button type="submit" class="btn-texto-peligro">Eliminar</button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/comunes :: footer}"></footer>
+
+</body>
+</html>

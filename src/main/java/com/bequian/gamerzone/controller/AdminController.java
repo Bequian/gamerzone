@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import com.bequian.gamerzone.model.Evento;
 import com.bequian.gamerzone.service.EventoService;
 import com.bequian.gamerzone.service.GestionUsuarioService;
+import com.bequian.gamerzone.service.MarcaService;
 import com.bequian.gamerzone.service.ModeracionService;
 
 @Controller
@@ -21,12 +22,14 @@ public class AdminController {
     private final EventoService eventoService;
     private final GestionUsuarioService gestionUsuarioService;
     private final ModeracionService moderacionService;
+    private final MarcaService marcaService;
 
     public AdminController(EventoService eventoService, GestionUsuarioService gestionUsuarioService,
-                           ModeracionService moderacionService) {
+                           ModeracionService moderacionService, MarcaService marcaService) {
         this.eventoService = eventoService;
         this.gestionUsuarioService = gestionUsuarioService;
         this.moderacionService = moderacionService;
+        this.marcaService = marcaService;
     }
 
     @GetMapping
@@ -36,6 +39,7 @@ public class AdminController {
         model.addAttribute("totalEventos", eventos.size());
         model.addAttribute("totalUsuarios", gestionUsuarioService.listar().size());
         model.addAttribute("comentariosPorRevisar", moderacionService.porRevisar());
+        model.addAttribute("marcasPorRevisar", marcaService.porRevisar());
         return "admin/panel";
     }
 }

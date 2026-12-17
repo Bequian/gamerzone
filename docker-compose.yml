@@ -25,7 +25,7 @@ services:
 
   app:
     build: .
-    image: bequian/gamerzone:2.5
+    image: bequian/gamerzone:3.0
     restart: unless-stopped
     depends_on:
       db:
@@ -36,6 +36,7 @@ services:
       GZ_USER_PASSWORD: ${GZ_USER_PASSWORD}
       GZ_ADMIN_PASSWORD: ${GZ_ADMIN_PASSWORD}
       GZ_ORGANIZADOR_PASSWORD: ${GZ_ORGANIZADOR_PASSWORD}
+      GZ_EMPRESA_PASSWORD: ${GZ_EMPRESA_PASSWORD}
       GZ_JWT_SECRET: ${GZ_JWT_SECRET}
       SERVER_SERVLET_SESSION_COOKIE_SECURE: "true"   # la cookie de sesión solo viaja por HTTPS
       JAVA_TOOL_OPTIONS: "-Xmx256m"     # limita la memoria de Java (la VM tiene poca RAM)

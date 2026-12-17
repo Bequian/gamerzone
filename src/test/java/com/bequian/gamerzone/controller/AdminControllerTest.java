@@ -42,4 +42,11 @@ class AdminControllerTest {
                 .andExpect(content()
                         .string(containsString("Moderar comentarios")));
     }
+
+    @Test
+    void panelMuestraLasMarcasPorAprobar() throws Exception {
+        mockMvc.perform(get("/admin").with(user("admin").roles("USER", "ADMIN")))
+                .andExpect(model().attributeExists("marcasPorRevisar"))
+                .andExpect(content().string(containsString("Revisar publicidad")));
+    }
 }

@@ -18,8 +18,11 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import com.bequian.gamerzone.DatosPrueba;
 import com.bequian.gamerzone.api.dto.ComentarioRequest;
+import com.bequian.gamerzone.api.dto.MarcaRequest;
 import com.bequian.gamerzone.service.ComentarioService;
 import com.bequian.gamerzone.service.EventoService;
+import com.bequian.gamerzone.service.GestionUsuarioService;
+import com.bequian.gamerzone.service.MarcaService;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -33,6 +36,12 @@ class EventoControllerTest {
 
     @Autowired
     private ComentarioService comentarioService;
+
+    @Autowired
+    private GestionUsuarioService gestionUsuarioService;
+
+    @Autowired
+    private MarcaService marcaService;
 
     @Test
     void busquedaPublicaFiltraPorCategoria() throws Exception {
@@ -101,5 +110,26 @@ class EventoControllerTest {
         mockMvc.perform(get("/eventos/" + id).with(user("admin").roles("USER", "ADMIN")))
                 .andExpect(content()
                         .string(Matchers.not(Matchers.containsString("eres un idiota"))));
+    }
+
+    @Test
+    void laBusquedaYElDetalleMuestranLaPublicidadAprobada() throws Exception {
+        mockMvc.perform(get("/eventos"))
+                .andExpect(model().attribute("marcas", Matchers.hasItem(Matchers.hasProperty("nombre", Matchers.is("HexaGear")))))
+                .andExpect(content().string(Matchers.containsString("Marcas asociadas")));
+
+        // Marca presente en un evento nuevo, aprobada por el administrador
+        long evento = eventoService.crear(DatosPrueba.eventoRequest("Evento con marcas")).getId();
+        String correo = DatosPrueba.correoUnico("empresa-detalle");
+        gestionUsuarioService.crear("Empresa Detalle", correo, DatosPrueba.PASSWORD_VALIDA, List.of("EMPRESA"));
+        Long marca = marcaService.crear(correo, new MarcaRequest("Marca Presente", "Rubro", "Mensaje", "Oferta",
+                List.of("EVENTOS"), List.of(evento))).getId();
+        marcaService.aprobar(marca);
+
+        mockMvc.perform(get("/eventos/" + evento).with(user("user").roles("USER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(Matchers.containsString("Marca Presente")))
+                .andExpect(content().string(Matchers.containsString("Presente en el evento")))
+                .andExpect(content().string(Matchers.containsString("PixelFuel")));   // publicidad en todos los detalles
     }
 }
