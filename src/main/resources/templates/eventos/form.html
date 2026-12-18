@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${eventoId == null} ? 'GamerZone - Nuevo evento' : 'GamerZone - Editar evento'">GamerZone - Evento</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+
+    <header th:replace="~{fragments/comunes :: navbar}"></header>
+
+    <main class="seccion">
+        <div class="contenedor">
+            <a class="volver" th:href="${eventoId == null} ? @{/eventos} : @{/eventos/{id}(id=${eventoId})}">← Volver</a>
+
+            <div class="admin-encabezado">
+                <span class="card-etiqueta">Organizadores</span>
+                <h1 th:text="${eventoId == null} ? 'Nuevo evento' : 'Editar evento'">Evento</h1>
+                <p class="texto-suave">Las fotos y videos se agregan desde el detalle del evento, una vez publicado.</p>
+            </div>
+
+            <div class="alerta alerta-error" role="alert" th:if="${#fields.hasErrors('${evento.*}')}">
+                Revisa los campos marcados.
+            </div>
+
+            <div class="panel">
+                <form method="post" th:object="${evento}" novalidate
+                      th:action="${eventoId == null} ? @{/eventos/nuevo} : @{/eventos/{id}/editar(id=${eventoId})}">
+
+                    <div class="campo">
+                        <label for="titulo">Título</label>
+                        <input type="text" id="titulo" th:field="*{titulo}" maxlength="100" required>
+                        <span class="campo-error" th:if="${#fields.hasErrors('titulo')}" th:errors="*{titulo}">Error</span>
+                    </div>
+
+                    <div class="form-fila">
+                        <div class="campo">
+                            <label for="categoria">Categoría</label>
+                            <input type="text" id="categoria" th:field="*{categoria}" maxlength="40" required
+                                   list="lista-categorias" placeholder="Por ejemplo: Torneo">
+                            <datalist id="lista-categorias">
+                                <option th:each="c : ${categorias}" th:value="${c}"></option>
+                            </datalist>
+                            <span class="campo-error" th:if="${#fields.hasErrors('categoria')}" th:errors="*{categoria}">Error</span>
+                        </div>
+                        <div class="campo">
+                            <label for="fecha">Fecha</label>
+                            <input type="date" id="fecha" th:field="*{fecha}" required>
+                            <span class="campo-error" th:if="${#fields.hasErrors('fecha')}" th:errors="*{fecha}">Error</span>
+                        </div>
+                        <div class="campo">
+                            <label for="hora">Hora</label>
+                            <input type="time" id="hora" th:field="*{hora}" required>
+                            <span class="campo-error" th:if="${#fields.hasErrors('hora')}" th:errors="*{hora}">Error</span>
+                        </div>
+                    </div>
+
+                    <div class="campo">
+                        <label for="descripcion">Descripción</label>
+                        <textarea id="descripcion" th:field="*{descripcion}" maxlength="1000" rows="4" required></textarea>
+                        <span class="campo-error" th:if="${#fields.hasErrors('descripcion')}" th:errors="*{descripcion}">Error</span>
+                    </div>
+
+                    <div class="form-fila">
+                        <div class="campo">
+                            <label for="ubicacion">Ubicación (ciudad o comuna)</label>
+                            <input type="text" id="ubicacion" th:field="*{ubicacion}" maxlength="60" required
+                                   list="lista-ubicaciones">
+                            <datalist id="lista-ubicaciones">
+                                <option th:each="u : ${ubicaciones}" th:value="${u}"></option>
+                            </datalist>
+                            <span class="campo-error" th:if="${#fields.hasErrors('ubicacion')}" th:errors="*{ubicacion}">Error</span>
+                        </div>
+                        <div class="campo">
+                            <label for="direccion">Dirección</label>
+                            <input type="text" id="direccion" th:field="*{direccion}" maxlength="200" required>
+                            <span class="campo-error" th:if="${#fields.hasErrors('direccion')}" th:errors="*{direccion}">Error</span>
+                        </div>
+                    </div>
+
+                    <div class="form-fila">
+                        <div class="campo">
+                            <label for="organizadores">Organizadores (uno por línea)</label>
+                            <textarea id="organizadores" th:field="*{organizadores}" rows="4"></textarea>
+                            <span class="campo-error" th:if="${#fields.hasErrors('organizadoresValidos')}"
+                                  th:errors="*{organizadoresValidos}">Error</span>
+                        </div>
+                        <div class="campo">
+                            <label for="expositores">Principales expositores (uno por línea, opcional)</label>
+                            <textarea id="expositores" th:field="*{expositores}" rows="4"></textarea>
+                            <span class="campo-error" th:if="${#fields.hasErrors('expositoresValidos')}"
+                                  th:errors="*{expositoresValidos}">Error</span>
+                        </div>
+                    </div>
+
+                    <fieldset class="grupo">
+                        <legend>Servicios disponibles</legend>
+                        <div class="chips">
+                            <label class="chip"><input type="checkbox" th:field="*{estacionamiento}"><span>Estacionamiento</span></label>
+                            <label class="chip"><input type="checkbox" th:field="*{locomocion}"><span>Locomoción colectiva</span></label>
+                            <label class="chip"><input type="checkbox" th:field="*{comida}"><span>Servicio de comidas</span></label>
+                            <label class="chip"><input type="checkbox" th:field="*{alojamiento}"><span>Alojamiento</span></label>
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="grupo">
+                        <legend>Visibilidad</legend>
+                        <div class="chips">
+                            <label class="chip"><input type="checkbox" th:field="*{destacado}"><span>⭐ Evento destacado</span></label>
+                        </div>
+                    </fieldset>
+
+                    <button type="submit" class="btn btn-primario"
+                            th:text="${eventoId == null} ? 'Publicar evento' : 'Guardar cambios'">Guardar</button>
+                    <a class="btn btn-secundario"
+                       th:href="${eventoId == null} ? @{/eventos} : @{/eventos/{id}(id=${eventoId})}">Cancelar</a>
+                </form>
+            </div>
+
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/comunes :: footer}"></footer>
+
+</body>
+</html>

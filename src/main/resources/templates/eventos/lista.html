@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,7 +12,12 @@
 
     <main class="seccion">
         <div class="contenedor">
-            <h1 class="pagina-titulo">Eventos</h1>
+            <div class="titulo-con-accion">
+                <h1 class="pagina-titulo">Eventos</h1>
+                <a class="btn btn-primario" th:href="@{/eventos/nuevo}"
+                   sec:authorize="hasAnyRole('ORGANIZADOR', 'ADMIN')">+ Nuevo evento</a>
+            </div>
+            <div th:if="${mensajeEvento}" class="alerta alerta-exito" role="status" th:text="${mensajeEvento}">Listo</div>
 
             <!-- Búsqueda con GET: los filtros quedan en la URL y se pueden compartir -->
             <form class="panel filtros" th:action="@{/eventos}" method="get">

@@ -61,6 +61,7 @@ Navegador ─HTTPS─►│ proxy (Apache, 443) ──red "frontend"──► ap
 | **Gestión de usuarios y administradores**: crear, editar (nombre, roles, contraseña) y eliminar usuarios | `/admin/usuarios` | Solo rol **ADMIN** |
 | **Moderación de comentarios**: revisar, aprobar, rechazar o eliminar comentarios retenidos por el filtro o denunciados | `/admin/comentarios` | Solo rol **ADMIN** |
 | Denunciar un comentario ofensivo, ilegal o spam | Detalle del evento | Usuario autenticado |
+| **Crear, editar y eliminar eventos** desde el sitio web (botón "+ Nuevo evento" en `/eventos` y en el panel ADMIN; "Editar" y "Eliminar" en el detalle) | `/eventos/nuevo`, `/eventos/{id}/editar` | Solo **ORGANIZADOR** o **ADMIN** |
 | **Marcas de la empresa**: crear, editar y eliminar sus marcas, elegir en qué secciones se muestra su publicidad (inicio, búsqueda de eventos, detalle de eventos) y en qué eventos estará presente | `/empresa/marcas` | Solo rol **EMPRESA** |
 | **Revisión de publicidad**: aprobar, rechazar con motivo o eliminar las marcas de las empresas | `/admin/marcas` | Solo rol **ADMIN** |
 
@@ -395,7 +396,7 @@ Los tests usan H2 en memoria, así que **no necesitan Docker**. Verifican, entre
 
 | Imagen | Contenido |
 |---|---|
-| `bequian/gamerzone:3.1` | Aplicación Spring Boot (compilada en dos etapas, se ejecuta sin root) |
+| `bequian/gamerzone:3.2` | Aplicación Spring Boot (compilada en dos etapas, se ejecuta sin root) |
 | `bequian/gamerzone-db:1.0` | MySQL 8.4 con configuración UTF-8 |
 | `bequian/gamerzone-proxy:1.2` | Apache con HTTPS y proxy inverso (sin HSTS duplicado) |
 

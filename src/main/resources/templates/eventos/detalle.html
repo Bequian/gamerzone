@@ -25,6 +25,13 @@
                 </div>
                 <h1 th:text="${evento.titulo}">Título del evento</h1>
                 <p class="texto-suave" th:text="${evento.descripcion}">Descripción</p>
+                <div th:if="${mensajeEvento}" class="alerta alerta-exito" role="status" th:text="${mensajeEvento}">Listo</div>
+                <div class="acciones" sec:authorize="hasAnyRole('ORGANIZADOR', 'ADMIN')">
+                    <a class="btn btn-secundario" th:href="@{/eventos/{id}/editar(id=${evento.id})}">Editar evento</a>
+                    <form method="post" th:action="@{/eventos/{id}/eliminar(id=${evento.id})}">
+                        <button type="submit" class="btn-texto-peligro">Eliminar evento</button>
+                    </form>
+                </div>
             </div>
 
             <div class="detalle-grid">

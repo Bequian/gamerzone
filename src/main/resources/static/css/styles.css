@@ -744,3 +744,9 @@ input:focus-visible {
 .acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .alerta-filtro { color: #facc15; }
 .etiqueta-en-linea { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; }
+
+/* ========== Gestión de eventos (web) ========== */
+.titulo-con-accion { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.titulo-con-accion .pagina-titulo, .titulo-con-accion .seccion-titulo { margin-bottom: 1rem; }
+.form-fila { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 1.25rem; }
+.detalle-encabezado .acciones { margin-top: 0.75rem; }

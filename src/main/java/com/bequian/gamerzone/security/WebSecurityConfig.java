@@ -102,6 +102,9 @@ public class WebSecurityConfig {
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 // Gestión de marcas y publicidad: rol EMPRESA
                 .requestMatchers("/empresa/**").hasRole("EMPRESA")
+                // Crear, editar y eliminar eventos: solo ORGANIZADOR o ADMIN
+                .requestMatchers("/eventos/nuevo", "/eventos/*/editar", "/eventos/*/eliminar")
+                    .hasAnyRole("ORGANIZADOR", "ADMIN")
                 // Agregar o eliminar fotos y videos de un evento: solo ORGANIZADOR o ADMIN
                 .requestMatchers(HttpMethod.POST, "/eventos/*/fotos", "/eventos/*/videos",
                                  "/eventos/*/fotos/*/eliminar", "/eventos/*/videos/*/eliminar")

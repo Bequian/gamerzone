@@ -59,7 +59,10 @@
             </div>
 
             <!-- Tabla de eventos -->
-            <h2 class="seccion-titulo">Eventos</h2>
+            <div class="titulo-con-accion">
+                <h2 class="seccion-titulo">Eventos</h2>
+                <a class="btn btn-primario" th:href="@{/eventos/nuevo}">+ Nuevo evento</a>
+            </div>
             <div class="tabla-contenedor">
                 <table class="tabla">
                     <thead>
@@ -67,6 +70,7 @@
                             <th scope="col">Título</th>
                             <th scope="col">Categoría</th>
                             <th scope="col">Fecha</th>
+                            <th scope="col">Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -74,9 +78,13 @@
                             <td th:text="${evento.titulo}">Título</td>
                             <td><span class="card-etiqueta" th:text="${evento.categoria}">Categoría</span></td>
                             <td th:text="${#temporals.format(evento.fecha, 'dd/MM/yyyy')}">Fecha</td>
+                            <td class="acciones">
+                                <a class="btn btn-secundario" th:href="@{/eventos/{id}(id=${evento.id})}">Ver</a>
+                                <a class="btn btn-secundario" th:href="@{/eventos/{id}/editar(id=${evento.id})}">Editar</a>
+                            </td>
                         </tr>
                         <tr th:if="${#lists.isEmpty(eventos)}">
-                            <td colspan="3" class="texto-suave">No hay eventos registrados.</td>
+                            <td colspan="4" class="texto-suave">No hay eventos registrados.</td>
                         </tr>
                     </tbody>
                 </table>
