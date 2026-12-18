@@ -44,6 +44,8 @@ class WebSecurityConfigTest {
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Security-Policy", Matchers.containsString("default-src 'self'")))
+                .andExpect(header().string("Content-Security-Policy", Matchers.containsString("base-uri 'self'")))
+                .andExpect(header().string("Content-Security-Policy", Matchers.containsString("object-src 'none'")))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"))
                 .andExpect(header().exists("X-Frame-Options"));
     }

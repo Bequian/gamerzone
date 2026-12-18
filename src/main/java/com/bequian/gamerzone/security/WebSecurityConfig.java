@@ -131,7 +131,11 @@ public class WebSecurityConfig {
                     // Solo se pueden incrustar videos desde el modo privado de YouTube
                     "frame-src https://www.youtube-nocookie.com; " +
                     "frame-ancestors 'none'; " +
-                    "form-action 'self'"))
+                    "form-action 'self'; " +
+                    // Directivas sin respaldo en default-src (alerta media de ZAP): se definen explícitamente.
+                    // base-uri impide que un <base> inyectado redirija los enlaces y formularios a otro sitio
+                    "base-uri 'self'; " +
+                    "object-src 'none'"))
                 .referrerPolicy(ref -> ref.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
                 .frameOptions(frame -> frame.deny())
             );
